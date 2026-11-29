@@ -75,7 +75,8 @@ async function loadChrome(vis: Visibility, navConfig: NavigationConfig): Promise
     vis,
   );
   try {
-    const [P, campaign] = await Promise.all([getV5Catalog(), getActiveAutomaticDiscount()]);
+    // A failed campaign read must not drop the whole mega menu (it would fall into the catch below): no campaign then.
+    const [P, campaign] = await Promise.all([getV5Catalog(), getActiveAutomaticDiscount().catch(() => null)]);
     const p = P.find((x) => x.comp && x.cat !== "tablet" && x.avail);
     const priced = p ? priceWithCampaign(p.pricePaisa, campaign) : null;
     return {
