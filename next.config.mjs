@@ -23,6 +23,9 @@ const SECURITY_HEADERS = [
 const nextConfig = {
   // Do not advertise the framework in every response.
   poweredByHeader: false,
+  // Opt-in self-contained server (`.next/standalone/server.js`) for building OFF the shared Hostinger server and
+  // deploying the result as a Node.js app of type "Other" with entry file server.js. Vercel never sets NEXT_OUTPUT.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" } : {}),
   // Isolated QA builds against a local Supabase use a separate output dir (docs/ISOLATED_TESTS.md).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Pre-launch modes (src/lib/site-url.ts): every response is `noindex` — matching the page meta (`noindex, follow`)
