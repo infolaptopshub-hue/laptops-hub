@@ -1,0 +1,92 @@
+# 08 — Cron and keepalive after leaving Vercel
+
+## 1. Today (verified 2026-11-29, read-only)
+
+| Scheduler | What | Schedule | Evidence |
+|---|---|---|---|
+| **Vercel Cron** (`vercel.json`) | `GET /api/cron/notifications`: touches keepalive first, then sends pending notifications | `0 6 * * *` (daily, Hobby limit) | in `vercel.json` |
+| **GitHub Actions** `supabase-keepalive.yml` | `GET /api/cron/keepalive?source=github` | `17 1,7,13,19 * * *` | last 4 runs green; GitHub delays them (actual gaps 11–13 h) |
+| **GitHub Actions** `notification-retry.yml` | `GET /api/cron/notifications` (`vars.NOTIFY_CRON_URL`) | `*/15 * * * *` | last runs green; GitHub runs them hours apart, not every 15 min |
+| Hostinger cron | — | — | `hosting cron-jobs list`: **none** |
+
+**How both endpoints authenticate:**
+- They need `Authorization: Bearer $CRON_SECRET` and compare it in constant time.
+- The secret is never in the URL.
+- **`notifications`** also passes the write guard. Staging without the marker gets `503 preview_read_only`; without
+  `CRON_SECRET` it gets `503 cron_disabled`.
+- **Duplicate safety:** `claim_notifications()` claims rows atomically, and Resend calls use idempotency keys.
+  - A second scheduler calling the same endpoint cannot send twice.
+  - It only adds load.
+
+## 2. After the cut-over: one primary scheduler
+
+**Vercel Cron disappears with Vercel.** Proposed set-up:
+
+| Role | Scheduler | Calls | Schedule |
+|---|---|---|---|
+| **PRIMARY** | **Hostinger cron job** (on the account, `hosting cron-jobs create`) | `https://www.laptopshub.pk/api/cron/notifications` (keepalive runs inside it first) | `*/30 * * * *` |
+| Independent monitor | GitHub Actions `supabase-keepalive.yml` (unchanged URL default, `www.laptopshub.pk`) | `/api/cron/keepalive?source=github` | as today; it alerts when it fails |
+| Off | `notification-retry.yml` | set `NOTIFY_CRON_URL` to empty, or disable the workflow, so Hostinger is the only notification scheduler | — |
+
+**Why Hostinger is primary:**
+- It runs on the same account as the app, on time.
+- It does not depend on GitHub's best-effort schedule.
+
+**Why keep the GitHub keepalive:** it checks from **outside** Hostinger, so it also notices when the Hostinger site is
+down. A failed run emails the repository owner.
+
+**Hostinger cron command.** The secret is kept in a file, never on the command line or in a URL:
+
+```sh
+# one-time, by the owner or in front of the owner (hPanel → File manager, or SSH):
+#   ~/.lh-cron-auth  contains exactly one line:  Authorization: Bearer <CRON_SECRET>
+#   chmod 600 ~/.lh-cron-auth   (outside public_html, so it is never served)
+curl -fsS --max-time 100 -H @"$HOME/.lh-cron-auth" "https://www.laptopshub.pk/api/cron/notifications?source=hostinger" -o /dev/null
+```
+
+- `-H @file` reads the header from the file (curl 7.55+).
+- `-o /dev/null` keeps the response, which can include error text, out of cron mail.
+- `--max-time 100` stays under Hostinger's 120 s request limit.
+
+**Not done:** creating this cron job, writing the secret file and changing the workflows. All three need the
+production cut-over authorisation (doc 13); none was done on 2026-11-29.
+
+## 3. Hostinger-specific risks
+
+- **`after()` in `/api/checkout/cod` and `/api/contact`.** `next start` is a long-running Node process, so `after()`
+  callbacks run after the response, as on Vercel.
+  - If Hostinger stops an idle process between requests, a pending `after()` attempt can be lost.
+  - **This is safe by design:** the notification is already in `notification_outbox`, and the 30-minute primary
+    cron delivers it.
+  - Staff alert delay in the worst case: about 30 minutes. Acceptance check 9 below.
+- **120 s request limit:** the cron processes at most 25 messages per call with a per-message timeout. Expected run:
+  seconds.
+- **No always-on worker:** nothing in Laptops HUB needs one.
+
+## 4. Acceptance matrix (15 points)
+
+**Status: NOT TESTED** (no production Hostinger site exists).
+
+**What staging already showed:** both cron endpoints refuse without the secret and without production write
+permission (doc 04).
+
+| # | Check | Expected |
+|---|---|---|
+| 1 | Hostinger cron job exists, schedule `*/30 * * * *` | listed by `hosting cron-jobs list` |
+| 2 | Its command has no secret in it | `cron-jobs list` output shows `-H @…/.lh-cron-auth` only |
+| 3 | Secret file permissions | `600`, outside `public_html`; `https://www.laptopshub.pk/.lh-cron-auth` → 404 |
+| 4 | First run succeeds | `cron-jobs output` shows no curl error; the keepalive row's source is `vercel-notifications-cron` (the notifications route uses a fixed label; it ignores `?source=`) and its time is the run time |
+| 5 | Keepalive row advances on each run | `ping_count` increases |
+| 6 | Wrong secret is refused | `401 unauthorized` |
+| 7 | Secret in a query string is ignored | `?secret=…` without a header → `401` |
+| 8 | GitHub keepalive still green after cut-over | `supabase-keepalive` run → `mode=touch_keepalive` |
+| 9 | `after()` loss is recovered | a contact message's staff alert arrives within 30 min even if the immediate attempt failed (supervised, doc 09) |
+| 10 | Exactly one notification scheduler | `notification-retry` disabled or `NOTIFY_CRON_URL` empty; Vercel project removed or its cron off |
+| 11 | No double sends | two manual runs back-to-back → second shows `processed: 0` |
+| 12 | Run time | under 10 s typical, under 100 s worst case |
+| 13 | Resource use | no CPU or entry-process alarms in hPanel for the account |
+| 14 | Alert on failure | GitHub failure email reaches the owner (repository notification settings) |
+| 15 | Paused-project alert | keepalive 503 path sends the daily "keepalive failed" email to `STORE_NOTIFY_EMAIL` (code exists; prove once on the owner's instruction) |
+
+**Not promised:** keepalive lowers the chance of a Supabase Free pause; it is not a guarantee. A Pro plan (doc 34 B)
+removes the pause rule.
