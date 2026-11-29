@@ -28,6 +28,6 @@ apply a reviewed bulk update once the owner states the rights in writing.
 ## Replacement workflow (for any photo without rights)
 1. Owner supplies replacement photos (own shots of the actual unit are best: they also show condition).
 2. Upload to a storage location the store controls (Supabase Storage bucket `product-media`, public read) — requires
-   an owner-approved migration/bucket and the `*.supabase.co` image host (already allowed in `next.config.ts`).
+   an owner-approved migration/bucket and the `*.supabase.co` image host (already allowed in `next.config.mjs`).
 3. Replace the `product_media.url` rows for that product (admin tooling or reviewed script), mark `approved`.
 4. Until replaced: set the product to `draft` (hidden) rather than showing an unlicensed photo, if the owner prefers.

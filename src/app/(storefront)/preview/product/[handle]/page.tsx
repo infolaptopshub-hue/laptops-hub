@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 /**
  * Staff-only product page preview: a real public listing rendered by the live product template with the theme's
  * draft (default), published or V5-default copy and layout. `?v=draft|published|default`. Anyone who is not
- * owner/admin/editor gets a plain 404; the response is never cached (next.config.ts `/preview/:path*` headers).
+ * owner/admin/editor gets a plain 404; the response is never cached (next.config.mjs `/preview/:path*` headers).
  * Cart and checkout on this page are the real ones: it previews presentation only.
  */
 export default async function ProductPreviewPage({

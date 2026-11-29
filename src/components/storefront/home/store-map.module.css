@@ -13,17 +13,19 @@
  * the promotion bar plus header. Everywhere else (phones, landscape phones, short or zoomed windows, reduced motion)
  * it is an ordinary section after the footer, and on narrow or short screens the card sits below the map.
  */
+/* `body:has(.section[…])` names this module's own class (the only element carrying data-map-reveal), so the selectors
+ * are "pure" CSS-module selectors: webpack's css-loader (Hostinger build) rejects ones without a local class. */
 @media (min-width: 761px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  :global(body:has([data-map-reveal="on"])) :global(#main),
-  :global(body:has([data-map-reveal="on"])) > footer,
-  :global(body:has([data-map-reveal="on"])) > :global(.lh-promo-bar) {
+  :global(body):has(.section[data-map-reveal="on"]) :global(#main),
+  :global(body):has(.section[data-map-reveal="on"]) > footer,
+  :global(body):has(.section[data-map-reveal="on"]) > :global(.lh-promo-bar) {
     position: relative;
     z-index: 1;
   }
-  :global(body:has([data-map-reveal="on"])) :global(#main) {
+  :global(body):has(.section[data-map-reveal="on"]) :global(#main) {
     background: var(--lh-canvas);
   }
-  :global(body:has([data-map-reveal="on"])) > footer {
+  :global(body):has(.section[data-map-reveal="on"]) > footer {
     box-shadow: 0 28px 48px -28px rgba(10, 23, 48, 0.55);
   }
   .section[data-map-reveal="on"] {

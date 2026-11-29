@@ -1,4 +1,10 @@
-import type { NextConfig } from "next";
+// @ts-check
+/*
+ * JavaScript (not next.config.ts) since 2026-11-29: on Hostinger shared hosting the native SWC binary cannot load
+ * (server glibc < 2.29) and Next.js 16 could not compile a TypeScript config with the WASM fallback
+ * (ERR_MODULE_NOT_FOUND for the compiled config). Same settings as before; see
+ * docs/client-ownership-handover/hostinger-option-b-2026-11-29/03_HOSTINGER_NEXTJS_COMPATIBILITY_MATRIX.md.
+ */
 
 /**
  * Baseline security headers on every response. Deliberately conservative so nothing on the storefront breaks:
@@ -13,7 +19,8 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), usb=()" },
 ];
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   // Do not advertise the framework in every response.
   poweredByHeader: false,
   // Isolated QA builds against a local Supabase use a separate output dir (docs/ISOLATED_TESTS.md).

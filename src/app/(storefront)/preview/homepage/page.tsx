@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 /**
  * Staff-only full homepage preview, rendered inside the real storefront layout (header, footer, map after the
  * footer) by the same renderer as the public homepage. `?v=draft` (default) | `published` | `default`.
- * Anyone who is not owner/admin/editor gets a plain 404; the response is never cached (next.config.ts headers).
+ * Anyone who is not owner/admin/editor gets a plain 404; the response is never cached (next.config.mjs headers).
  */
 export default async function HomepagePreviewPage({
   searchParams,
