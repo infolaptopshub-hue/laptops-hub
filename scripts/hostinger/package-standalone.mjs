@@ -56,7 +56,8 @@ fs.writeFileSync(
       private: true,
       description: "Prebuilt Next.js standalone server (Laptops HUB, Option B). No dependencies on purpose.",
       main: "server.js",
-      scripts: { start: "node server.js" },
+      // Hostinger's start-build API requires a build script: this one compiles nothing and exits at once.
+      scripts: { build: 'node -e "console.log(\'prebuilt standalone: nothing to build\')"', start: "node server.js" },
       engines: { node: ">=20.9.0" },
     },
     null,
