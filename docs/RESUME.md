@@ -1,5 +1,16 @@
 # Resume here
 
+> **2026-11-30: Hostinger Option B migration (Claude Opus 5.5). Read first:** `docs/client-ownership-handover/hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` (docs 00–19).
+> - **Verdict: CONDITIONAL (class B).** The app builds and runs on Hostinger's platform (glibc 2.28) after 6 fixes, proven off-server in an AlmaLinux 8 container. It has **not** yet run on Hostinger itself.
+> - **Two Hostinger staging builds failed on 2026-11-29** (before the fixes). Both shared sites (CRM, easequran.org) were then slow or unreachable 16:33–17:11 UTC. **Cause unknown** until the owner shares hPanel → Resource usage (doc 19). **No Hostinger build until then.**
+> - Branch `migration/hostinger-option-b-2026-11-29` (worktree `D:\lh-hostinger-option-b`), **local, not pushed**:
+>   - write identity `APP_DEPLOY_ENV`;
+>   - webpack/WASM build fixes (`@after` explicit pages, `next.config.mjs`, `build:hostinger`);
+>   - origin check pinned to `SITE_URL`;
+>   - opt-in standalone output plus `scripts/hostinger/package-standalone.mjs`.
+> - Staging site `jovial-lightcyan-crab-43.hostingersite.com`: read-only env, **no app running**.
+> - Nothing transferred, no DNS change, production untouched.
+
 > **2026-11-28: post-release performance, operational readiness and handover (Claude Opus 5.5). Read first:** `docs/client-ownership-handover/33_CURRENT_STATUS_2026-11-28.md`. It has three verdicts:
 > - engineering: PASS with limits;
 > - merchant acceptance: not done;

@@ -21,7 +21,8 @@ Never paste them into chat, Git, a ticket or a URL.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | no (public, RLS-limited) | browser + server | set | same value | same value. **Role verified as `anon`** before upload. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **SECRET, server only** | admin pages, write APIs, cron | set | same value. Never with a `NEXT_PUBLIC_` prefix. | **NOT SET** (staging has no elevated credential) |
 | `SITE_URL` | no | canonical, sitemap, OG, write-guard | probably unset (Vercel uses `VERCEL_PROJECT_PRODUCTION_URL`) | **`https://www.laptopshub.pk`** (required: the write guard checks it) | `https://jovial-lightcyan-crab-43.hostingersite.com` |
-| `APP_DEPLOY_ENV` | no | write guard, content preview | not used | **`production`** (new, see §2) | `staging` |
+| `APP_DEPLOY_ENV` | no | write guard, content preview, **origin check** (when set, only the `SITE_URL` host counts as "this site") | not used | **`production`** (new, see §2) | `staging` |
+| `NEXT_OUTPUT` | no | `next.config.mjs` (build time only) | never set | `standalone` **only** when building the off-server artifact (path B, doc 03 §5) | same |
 | `SITE_PRELAUNCH` | no | `next.config.ts` headers, robots, sitemap | unset (launch) | unset | `1` (noindex everywhere, no sitemap) |
 | `MERCHANT_MUTATIONS_DISABLED` | no | write guard | unset | unset | `1` |
 | `THEME_PUBLISH_DISABLED` | no | theme publish API | per Vercel | copy Vercel's value | `1` |

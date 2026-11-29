@@ -95,3 +95,7 @@ owner.json
 LaptopsHub-private/
 *.pem
 *.p12
+
+# Option B (Hostinger): CLI link file and the packaged standalone deploy folder
+.hostinger/
+.hostinger-deploy/
