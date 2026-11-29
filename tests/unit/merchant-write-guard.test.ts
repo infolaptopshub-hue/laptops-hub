@@ -4,6 +4,8 @@ import {
   localOnlyIdentityProblems,
   jwtProjectRef,
   PRODUCTION_SUPABASE_REF,
+  isProductionDeployment,
+  selfHostedProduction,
 } from "../../src/lib/security/merchant-write-guard";
 
 function policy(env: Record<string, string | undefined>) {
@@ -95,5 +97,31 @@ assert.equal(
 );
 
 assert.equal(policy({}).allowed, false, "missing env");
+
+// Option B (Hostinger self-hosting): production writes need APP_DEPLOY_ENV=production AND the canonical https host.
+{
+  const PROD_URL = `https://${PRODUCTION_SUPABASE_REF}.supabase.co`;
+  const prod = { NEXT_PUBLIC_SUPABASE_URL: PROD_URL, SUPABASE_SERVICE_ROLE_KEY: hostedKey };
+  assert.equal(policy(prod).allowed, false, "self-hosted without marker is read-only (staging default)");
+  assert.equal(policy({ ...prod, APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk" }).allowed, true, "self-hosted production");
+  assert.equal(policy({ ...prod, APP_DEPLOY_ENV: "production", SITE_URL: "https://laptopshub.pk/" }).allowed, true, "apex host");
+  assert.equal(policy({ ...prod, APP_DEPLOY_ENV: "production", SITE_URL: "https://WWW.LAPTOPSHUB.PK" }).allowed, true, "host case-insensitive");
+  for (const [label, extra] of [
+    ["marker copied to a staging subdomain", { APP_DEPLOY_ENV: "production", SITE_URL: "https://lh-staging.hostingersite.com" }],
+    ["lookalike host", { APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk.evil.example" }],
+    ["http, not https", { APP_DEPLOY_ENV: "production", SITE_URL: "http://www.laptopshub.pk" }],
+    ["CRM subdomain", { APP_DEPLOY_ENV: "production", SITE_URL: "https://app.laptopshub.pk" }],
+    ["no SITE_URL", { APP_DEPLOY_ENV: "production" }],
+    ["staging marker", { APP_DEPLOY_ENV: "staging", SITE_URL: "https://www.laptopshub.pk" }],
+    ["Vercel preview with the marker", { APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk", VERCEL: "1", VERCEL_ENV: "preview" }],
+    ["explicit disable wins", { APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk", MERCHANT_MUTATIONS_DISABLED: "1" }],
+  ] as const) {
+    assert.equal(policy({ ...prod, ...extra }).allowed, false, label);
+  }
+  assert.equal(isProductionDeployment({ VERCEL_ENV: "production" } as unknown as NodeJS.ProcessEnv), true);
+  assert.equal(isProductionDeployment({ APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk" } as unknown as NodeJS.ProcessEnv), true);
+  assert.equal(isProductionDeployment({ APP_DEPLOY_ENV: "production", SITE_URL: "https://x.hostingersite.com" } as unknown as NodeJS.ProcessEnv), false);
+  assert.equal(selfHostedProduction({} as unknown as NodeJS.ProcessEnv), false);
+}
 
 console.log("merchant-write-guard.test.ts: ok");

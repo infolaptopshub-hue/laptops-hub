@@ -78,7 +78,15 @@ assert.equal(templateHasPending(tpl), true);
   assert.equal(r.preview, true);
   process.env.VERCEL_ENV = "production";
   assert.equal(resolveContent("shipping", tpl, undefined, true).mode, "gated");
-  delete process.env.V5_CONTENT_PREVIEW;
   delete process.env.VERCEL_ENV;
+  // Self-hosted production (Option B) is production too.
+  process.env.APP_DEPLOY_ENV = "production";
+  process.env.SITE_URL = "https://www.laptopshub.pk";
+  assert.equal(resolveContent("shipping", tpl, undefined, true).mode, "gated");
+  process.env.SITE_URL = "https://staging.example.hostingersite.com";
+  assert.equal(resolveContent("shipping", tpl, undefined, true).mode, "template");
+  delete process.env.APP_DEPLOY_ENV;
+  delete process.env.SITE_URL;
+  delete process.env.V5_CONTENT_PREVIEW;
 }
 console.log("content-resolve.test.ts ok");
