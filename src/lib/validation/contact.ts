@@ -52,6 +52,11 @@ export function isCrossSite(origin: string | null, requestUrl: string, requestHo
   if (!origin) return false;
   try {
     const from = new URL(origin).host;
+    // Self-hosted deployments (Hostinger, Option B) set APP_DEPLOY_ENV and SITE_URL: "this site" is then exactly the
+    // SITE_URL host, and the request's Host / X-Forwarded-Host (which a non-browser client can forge) are not trusted.
+    // Vercel never sets APP_DEPLOY_ENV, so its behaviour is unchanged.
+    const pinned = process.env.APP_DEPLOY_ENV ? process.env.SITE_URL : undefined;
+    if (pinned) return from.toLowerCase() !== new URL(pinned).host.toLowerCase();
     const own = new Set([new URL(requestUrl).host]);
     for (const h of (requestHost || "").split(",")) if (h.trim()) own.add(h.trim().toLowerCase());
     return !own.has(from.toLowerCase());
