@@ -8,10 +8,10 @@
 |---|---|---|---|
 | 1 | Shared-hosting incident resolved | doc 19: hPanel graphs reviewed, decision recorded | **BLOCKED**: owner hPanel sign-in |
 | 2 | Hostinger build/runtime compatibility | doc 03: B1–B8 fixed; glibc 2.28 container build + runtime + standalone pass | **PASS (off-server)** |
-| 3 | Staging deploy on Hostinger serves the app | doc 04 §4 | NOT TESTED (no build allowed until gate 1) |
-| 4 | Staging resource use acceptable (24 h, hPanel) and CRM/easequran unaffected | doc 12 §3, doc 19 §5 | NOT TESTED |
-| 5 | Full regression suite on the Hostinger-style build | doc 04 §5 | see doc 04 §5 |
-| 6 | Security (write identity, origin pinning, guards) | doc 11 | **PASS** (unit + glibc 2.28 runtime); proxy headers on Hostinger NOT TESTED |
+| 3 | Staging deploy on Hostinger serves the app | doc 04 §6 | **PASS (staging, read-only)**: path B, 2026-11-29, `db8a5b2` |
+| 4 | Staging resource use acceptable (24 h, hPanel) and CRM/easequran unaffected | doc 12 §3, doc 19 §7 | **PARTIAL**: about 30 min of external monitoring, no impact; hPanel graphs NOT TESTED |
+| 5 | Full regression suite on the Hostinger-style build | doc 04 §5 | **PASS (off-server)**: 305/305 on the webpack + WASM build, 2026-11-30 |
+| 6 | Security (write identity, origin pinning, guards) | doc 11 | **PASS** (unit, glibc 2.28 runtime, and Hostinger staging §4b); `X-Forwarded-For` handling behind Hostinger's proxy NOT TESTED |
 | 7 | Supabase transferred by the owner, then verified | docs 06, 07 | NOT STARTED (owner; after gate 3) |
 | 8 | Backup taken on transfer day | doc 06 §3 | NOT STARTED |
 | 9 | Hostinger cron primary + GitHub monitor, 15-point matrix | doc 08 §4 | NOT TESTED |

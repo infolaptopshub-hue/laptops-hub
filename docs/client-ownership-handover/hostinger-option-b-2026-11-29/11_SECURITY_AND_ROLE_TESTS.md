@@ -68,6 +68,28 @@
 - The full isolated suite covers them (role specs `p0-*`, `staff-*`, `p1-*`).
 - Result on the Hostinger-style build: doc 04 §5.
 
+## 4b. On Hostinger itself (staging, 2026-11-29, doc 04 §6.3)
+
+| Check | Result |
+|---|---|
+| Forged `Origin` on an origin-checked admin API | 403 |
+| Forged `Origin` + forged `X-Forwarded-Host` | 403 (pinned to `SITE_URL` because `APP_DEPLOY_ENV` is set) |
+| Anonymous `/admin/orders`; anonymous admin API | 307 to login; 401 |
+| Contact write from the site's own origin | 503 `preview_read_only` (staging cannot write) |
+| Cron without, or with a wrong, bearer | 503 `cron_disabled` (no `CRON_SECRET` on staging) |
+| Deployed bundle | content scan: no service-role JWT, no private key, none of the server secret values (doc 04 §6.1) |
+
+**Off-server auth, closing the earlier harness gap:** 39/39 specs against the standalone bundle in a fresh AlmaLinux 8
+container. They cover:
+- staff sign-in, roles and sign-out;
+- password recovery and the hash bridge;
+- the staff account page;
+- admin cross-site checks;
+- staff preview.
+
+The container forwards `127.0.0.1:54321` to the host so the browser and the server share one Supabase URL. Admin
+sign-in **on Hostinger** is NOT TESTED, because staging is deliberately read-only.
+
 ## 5. Not tested yet (needs a Hostinger deployment)
 
 - What `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto` look like behind Hostinger's proxy:

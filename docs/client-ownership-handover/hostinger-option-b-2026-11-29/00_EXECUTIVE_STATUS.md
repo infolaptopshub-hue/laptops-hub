@@ -1,29 +1,38 @@
-# 00 — Option B executive status (2026-11-30)
+# 00 — Option B executive status (updated 2026-11-29 23:45 UTC)
 
 **Option B:** move the Laptops HUB Next.js app from Vercel to the client's Hostinger Unlimited Web Hosting. It keeps
 the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will transfer personally.
 
-## Decision today: CONDITIONAL — not production-ready, not ruled out
+## Decision today: CONDITIONAL (class B), now with a working Hostinger staging site
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Can Next.js 16 build for this Hostinger server? | **Yes, with fixes.** The server's glibc 2.28 breaks native SWC and Turbopack. A webpack + WASM build works after 6 code fixes (all on the branch, both build paths verified). | doc 03 |
-| Does the app run on that platform? | **Yes, off-server proof.** In an AlmaLinux 8 (glibc 2.28) container capped like the plan, the build, SSR, APIs, admin redirect, sharp image optimisation and security guards all work. A prebuilt standalone `server.js` runs with no `npm install`. | docs 03, 04, 11 |
-| Has it run on Hostinger itself? | **No.** Both Hostinger staging builds (2026-11-29) failed before the fixes. No build has run since. | doc 04 |
-| Is the shared plan safe for the CRM and easequran.org? | **Unknown.** Both sites were slow or unreachable from the workstation 16:33–17:11 UTC, after the builds had ended. The cause is unknown until hPanel's resource graphs are reviewed. | doc 19 |
-| Is another Hostinger build allowed? | **Not yet.** First the owner shares hPanel → Resource usage for Nov 29 16:00–17:30 UTC. If clear, **one** deploy by path B (prebuilt artifact, no server build). | doc 19 §5, doc 18 D-B1/B2 |
-| Classification (mandate §6) | **B: technically possible, risk not yet proven acceptable.** Becomes A only if a path B staging deploy plus 24 h of hPanel graphs show headroom and no CRM impact. Becomes C if the graphs show limits hit during builds and path B is refused by Hostinger. | — |
+| Can Next.js 16 build for this Hostinger server? | **Yes, off-server.** The server's glibc 2.28 breaks native SWC and Turbopack. A webpack + WASM build in an AlmaLinux 8 container works after 6 code fixes. | doc 03 |
+| Is the Hostinger-style build functionally identical? | **Yes.** The full isolated suite passed 305/305, uninterrupted. The auth specs passed 39/39 against the standalone bundle. | doc 04 §5, doc 11 §4b |
+| Does the app run **on Hostinger**? | **Yes, on staging** (`jovial-lightcyan-crab-43.hostingersite.com`, read-only, noindex). Deployed as a prebuilt bundle through Hostinger's own API, with a 9 s pipeline and no compile on the server. SSR, hydration, menus, collection, PDP, cart, search, images (sharp → AVIF), admin redirect, origin guards and the read-only guard are all verified on the real site. | doc 04 §6 |
+| Did deploying affect the CRM or easequran.org? | **No visible effect.** 181 samples each over 21:54–23:40 UTC: 0 failures, CRM average 1.08 s (max 1.54 s), easequran.org average 0.97 s, unchanged during both deploys. | doc 19 §7 |
+| Is the earlier slowdown (16:33–17:11 UTC) explained? | **No.** hPanel graphs still need the owner's sign-in; the cause stays UNKNOWN. | doc 19 |
+| Is account headroom (CPU/RAM/processes) proven? | **No.** That needs hPanel, ideally over 24 h with the staging app running. | doc 12, doc 17 gate 4 |
+| Is production cut-over safe today? | **No.** These gates are still open: graphs (owner), the production host decision (D-B3), the Supabase transfer and backup, production env with the server key, cron, DNS authorisation, and owner acceptance. | doc 17 |
+| Classification | **B: technically proven on Hostinger, operational risk not yet proven acceptable.** It becomes **A** after the owner's hPanel review shows headroom with the staging app running and a 24 h quiet period. It becomes **C** if the graphs show the account at its limits. | — |
 
-## What was done (branch `migration/hostinger-option-b-2026-11-29`, local, not pushed)
+## Branch `migration/hostinger-option-b-2026-11-29` (local, not pushed)
 
 | Commit | Change |
 |---|---|
 | `9b01c1d` | production-write identity for self-hosting: `APP_DEPLOY_ENV=production` + https `SITE_URL` on www/apex only |
 | `6bfb562` | docs 01, 05–08, 14 |
-| `86b98da` | webpack/WASM-compatible build: explicit `@after` pages (fixes admin pages dropped by strict route matching), pure CSS-module selectors, unexported PDP helper, `next.config.mjs`, `build:hostinger` |
-| `fe93b22` | origin check pinned to `SITE_URL` on self-hosted deployments (forged `X-Forwarded-Host` now 403) |
-| `acaaf4f` | opt-in `NEXT_OUTPUT=standalone` for off-server artifacts |
-| (this commit) | `scripts/hostinger/package-standalone.mjs`; docs 00, 02–04, 09–13, 15–19; doc 38 committed |
+| `86b98da` | webpack/WASM-compatible build: explicit `@after` pages, pure CSS-module selectors, unexported PDP helper, `next.config.mjs`, `build:hostinger` |
+| `fe93b22` | origin check pinned to `SITE_URL` on self-hosted deployments (forged `X-Forwarded-Host` → 403) |
+| `acaaf4f` | opt-in `NEXT_OUTPUT=standalone` |
+| `d35bf48` | docs 00, 02–04, 09–13, 15–19; standalone packaging script |
+| `927debf` | bundle in `./app` so it survives Hostinger's mandatory `npm install`; `MANIFEST.json`; stricter bans |
+| `0fb971a` | no-op `build` script (Hostinger's API requires one) |
+| `db8a5b2` | **storefront fix found on staging:** a failed campaign read no longer empties the mega menu |
+| (this commit) | docs updated with the staging evidence |
+
+**Deployed on staging:** `db8a5b2`. Zip sha256 `810e7a62783098e5478a6ed7e383114f839d4e668c1d505aa1e8c6225df1e314`
+(19,349,262 bytes), tree sha256 `bf4925e3…1130`, Next 16.4.5, built on Node 22.23.5 / linux-x64 / glibc 2.28.
 
 **Not done (by rule):**
 - no Supabase transfer request;
@@ -31,11 +40,14 @@ the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will trans
 - no production env change;
 - no production data write;
 - no customer email;
+- no build on the shared server (path A stays forbidden);
 - Al Hafiz untouched.
 
-## Next three steps
+## Next steps
 
-1. **Owner:** sign in to hPanel and open **Resource usage** for 2026-11-29 16:00–17:30 UTC (doc 19 §4).
-2. If clear, engineering does **one** staging deploy by path B, with CRM/easequran/control monitoring and live hPanel
-   watching. Then the staging checks: doc 04 §4, doc 11 §5, doc 12 §3.
-3. Owner decision D-B3 (doc 18): Hostinger shared, Vercel Pro on a client team, or a Hostinger VPS.
+1. **Owner:** sign in to hPanel → Resource usage. Share the 2026-11-29 16:00–17:30 UTC view (doc 19 §4), and the
+   current view with the staging app running.
+2. Leave staging running 24 h; engineering keeps the light monitor (doc 19 §7) and re-reads `runtime-logs`.
+3. **Owner decision D-B3** (doc 18): Hostinger shared, Vercel Pro on a client team, or a Hostinger VPS.
+4. If Hostinger: production preparation (docs 05–09, 13). That means the env with the server key, a cron plan,
+   Supabase transfer by the owner with a backup, then a DNS cut-over **only** with written authorisation.

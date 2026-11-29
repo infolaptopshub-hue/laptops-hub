@@ -11,8 +11,17 @@
    `SITE_URL`):
    `docker run --rm -v "$PWD:/src:ro" … almalinux:8` → `npm ci` → `NEXT_OUTPUT=standalone npm run build:hostinger`.
    The exact steps are in doc 04 §4.
-3. `node scripts/hostinger/package-standalone.mjs`. It refuses env and key files and non-Linux bundles.
-4. `hostinger up .hostinger-deploy --domain www.laptopshub.pk --type nodejs --app-type other --entry-file server.js`.
+3. `BUILD_COMMIT=<sha> node scripts/hostinger/package-standalone.mjs /out/bundle`, then zip the bundle's
+   **contents**. The script refuses env/key/SQL/CSV files and non-Linux bundles, and writes `MANIFEST.json`. Also scan
+   the bundle for secret **values** (doc 04 §6.1).
+4. Upload and deploy (proven on staging, doc 04 §6):
+   - `hostinger hosting files generate-upload-url --domain <site> --username <account>` → TUS upload of the zip;
+   - `hostinger hosting nodejs start-build <site> --source-type archive --source-options '{"archive_path":"<zip>"}'
+     --app-type other --node-version 22 --build-script build --entry-file server.js --output-directory .
+     --root-directory . --package-manager npm`;
+   - `hostinger hosting nodejs build-logs <site> <build-id>`: expect "up to date, audited 1 package" and a pipeline of
+     about 9 s.
+   - **Do not use `hostinger up` for path B:** it leaves out `node_modules`.
 5. Smoke test: home, a collection, a PDP, `/admin/login`, `/sitemap.xml`. Check that the CRM still responds.
 
 **Path A (build on Hostinger):**

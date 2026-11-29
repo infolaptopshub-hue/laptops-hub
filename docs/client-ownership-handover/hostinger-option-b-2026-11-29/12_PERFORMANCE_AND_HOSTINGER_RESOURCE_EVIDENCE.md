@@ -36,7 +36,8 @@ Hostinger cannot improve it.
 | CPU / RAM / NPROC / entry processes / I/O during the 2 builds (16:23–16:28 UTC) | **NOT AVAILABLE**: hPanel only; needs the owner's sign-in (doc 19) |
 | Same during the slowdown 16:33–17:11 UTC | **NOT AVAILABLE** (doc 19) |
 | Shared sites' time to first byte during the builds | CRM worst 2.47 s (baseline 0.60–1.94 s); both sites recovered |
-| Steady-state cost of a running Next app on the account | **NOT TESTED** on Hostinger (no app has run there) |
+| Steady-state cost of a running Next app on the account | **NOT TESTED in hPanel** (owner sign-in). Off-server: the same bundle idles at 190–370 MB and 14–22 tasks in the capped container. On Hostinger: no restarts or errors in `runtime-logs`; shared sites unchanged (doc 19 §7). |
+| Staging response times on Hostinger (workstation, 2026-11-29) | TTFB 0.35–0.51 s on 11 routes; 20 requests 4-parallel: average 0.44 s, max 0.49 s, all 200; image optimiser 0.35–0.61 s (doc 04 §6.3) |
 
 ## 3. Not yet measured (needs one working staging deploy, low impact only)
 

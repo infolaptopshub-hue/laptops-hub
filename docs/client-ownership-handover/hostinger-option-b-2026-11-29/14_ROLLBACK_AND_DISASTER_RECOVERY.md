@@ -45,6 +45,12 @@
   `hostinger up` from `git archive <previous-sha>`.
 - A failed build leaves the running version in place. On 2026-11-29 the first failed staging build never replaced
   anything.
+- **Observed on the path B deploys (doc 04 §6):** each deploy is published as its own version ("Copying build output
+  to version <build-id>", "Switching current"). Re-deploying the previous zip takes about 9 s and compiles nothing.
+  Keep the last two deploy zips and their `MANIFEST.json`.
+- **Emergency holding app:** a 613-byte, dependency-free `server.js` that answers 503 + noindex can be deployed the
+  same way in about 9 s, if the app must be taken offline without deleting the website. It is not committed: it is
+  six lines and is described here.
 
 ## 5. Disaster recovery (Supabase is the system of record)
 

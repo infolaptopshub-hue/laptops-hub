@@ -11,13 +11,15 @@
 | L5 | No resource-usage API (hPanel only) | every CLI command group checked | resource evidence needs the owner's sign-in | doc 19 §4 |
 | L6 | No Edge network or CDN in front of dynamic pages like Vercel's; one server in Singapore | plan | time to first byte from Pakistan not measured yet | doc 12 §3 |
 | L7 | Shared plan, no root, no Docker, no PostgreSQL | doc 38 | Supabase stays hosted (Option B) | — |
+| L8 | The deploy pipeline always runs `npm install`; `hostinger up` drops `node_modules`; `start-build` requires a build script | build logs, CLI dry run (doc 04 §6.1) | a standalone bundle must keep its modules in `./app` and carry a no-op build script | `package-standalone.mjs` |
+| L9 | Hostinger's CDN replaces `robots.txt` on the temporary `*.hostingersite.com` subdomain | staging check | none on staging; **recheck on the real domain** | doc 13 §4 |
 
 ## 2. Decisions only the owner can take
 
 | # | Decision | Options | Engineering recommendation |
 |---|---|---|---|
 | D-B1 | **Review the incident graphs** (doc 19 §4) | sign in to hPanel and share the 16:00–17:30 UTC view | needed before anything else on Hostinger |
-| D-B2 | Allow **one** staging deploy by path B (no server build) | yes / no | yes, **if** D-B1 shows no limit hit during the builds |
+| D-B2 | Allow **one** staging deploy by path B (no server build) | yes / no | **Done 2026-11-29** under the mandate's conservative criteria (doc 19 §7). There were 2 deploys of 9 s each: the second shipped a fix found on staging. |
 | D-B3 | Production host | (a) Hostinger shared (Option B), only if staging and 24 h of graphs pass; (b) stay on Vercel and move to a client-owned Vercel Pro team (doc 34 A, about US$20/month); (c) a Hostinger VPS (doc 38 §5, from PKR 38,388 first year for KVM 2) | decide after D-B2's evidence. If the shared plan shows any contention, (b) is the low-risk choice and the Hostinger plan keeps serving the CRM. |
 | D-B4 | Supabase transfer timing | the owner transfers project `xvmmjkrkgznnakcobmww` (doc 06) | after Hostinger staging is proven (per the mandate); independent of the host decision |
 | D-B5 | DNS location | keep Vercel DNS and change 2 records, or move the nameservers | keep Vercel DNS (doc 13 §2) |

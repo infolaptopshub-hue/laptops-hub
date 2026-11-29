@@ -1,5 +1,15 @@
 # Resume here
 
+> **2026-11-29 23:45 UTC update — Hostinger staging RUNS (Claude Opus 5.5).** Read `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` first.
+> - Full isolated suite on the webpack/WASM build: **305/305**.
+> - Auth specs on the standalone bundle: **39/39**.
+> - Deployed by path B (prebuilt zip → `files generate-upload-url` → `nodejs start-build --app-type other --entry-file server.js`): 9 s pipeline, no compile on the server.
+> - Staging `db8a5b2` verified in a browser and by HTTP checks.
+> - Fixed a mega-menu fragility found on staging.
+> - CRM and easequran.org unaffected (181 samples, 0 failures).
+> - Still **CONDITIONAL (B)**: hPanel graphs (owner sign-in) and owner decision D-B3 outstanding.
+> - Do **not** use `hostinger up` for the standalone bundle: it drops `node_modules`.
+>
 > **2026-11-30: Hostinger Option B migration (Claude Opus 5.5). Read first:** `docs/client-ownership-handover/hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` (docs 00–19).
 > - **Verdict: CONDITIONAL (class B).** The app builds and runs on Hostinger's platform (glibc 2.28) after 6 fixes, proven off-server in an AlmaLinux 8 container. It has **not** yet run on Hostinger itself.
 > - **Two Hostinger staging builds failed on 2026-11-29** (before the fixes). Both shared sites (CRM, easequran.org) were then slow or unreachable 16:33–17:11 UTC. **Cause unknown** until the owner shares hPanel → Resource usage (doc 19). **No Hostinger build until then.**

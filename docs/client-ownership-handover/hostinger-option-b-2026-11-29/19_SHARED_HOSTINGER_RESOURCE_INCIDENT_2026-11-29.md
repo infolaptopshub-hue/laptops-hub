@@ -96,3 +96,43 @@ hPanel needs the owner's sign-in. **No further build runs on the Hostinger accou
   - It does not touch the CRM.
 - Watch hPanel Resource usage live during the build, with the owner or by the owner.
 - **No production DNS change** and **no Supabase transfer request** come from this; both stay gated (docs 06, 13).
+
+## 7. Path B staging deploys, 2026-11-29 (after this report was written)
+
+**Why a deploy went ahead without the hPanel graphs:** the owner's mandate of 2026-11-29 said: if the graphs cannot be
+obtained, record the gap and use conservative criteria.
+- hPanel still asks for the owner's sign-in. **The graphs remain unreviewed and the original cause remains UNKNOWN.**
+- The criteria applied were:
+  1. no compile on the server (path B);
+  2. the full local suite passed;
+  3. the bundle was scanned for secrets;
+  4. a stable 25-minute baseline;
+  5. a rollback was ready;
+  6. a 30-second monitor ran, with abort rules.
+
+**What ran on the shared server:** two deploys, at 23:11:40 and 23:39:03 UTC. Each was a 9-second pipeline:
+- unzip;
+- `npm install` of zero packages;
+- a no-op build script;
+- publish and restart.
+
+That is about 1/60 of the work of the failed builds at 16:23–16:28 (`npm install` of 461 packages plus a webpack
+build).
+
+**Monitor, 21:54–23:40 UTC** (one request per site every 30 s):
+
+| Site | Samples | Non-200 | Average | Max |
+|---|---|---|---|---|
+| `app.laptopshub.pk` (CRM) | 181 | 0 | 1.08 s | 1.54 s |
+| `easequran.org` | 181 | 0 | 0.97 s | 1.29 s |
+| `www.laptopshub.pk` (control, Vercel) | 181 | 0 | 0.53 s | 1.51 s |
+| staging | 181 | 0 | 0.74 s | 1.29 s |
+
+**No alert, and no change during either deploy window.** The same held during a 20-request check on staging.
+
+**What this shows and what it does not:**
+- A path B deploy and a running Next.js app did not visibly affect the two live sites over about 30 minutes.
+- It does **not** show the account's CPU, RAM or process headroom. It does **not** explain the 16:33–17:11 slowdown.
+- **Gate 4 of doc 17** (24 h of graphs) still needs the owner's hPanel view.
+
+**Path A (building on the server) stays forbidden on this account.**
