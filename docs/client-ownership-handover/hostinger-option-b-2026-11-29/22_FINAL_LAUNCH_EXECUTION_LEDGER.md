@@ -3,14 +3,14 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~10:30 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~13:50 UTC, Claude Opus 5.5)
 
 **Two milestones (owner decision 2026-11-30):**
 - **A. Hostinger ecommerce production: DEPLOYED, PRE-CUT-OVER** (doc 24). Vercel still serves the public domain.
 - **B. Supabase organisation transfer: DEFERRED BY OWNER** (doc 23 §6). Not a launch gate.
 
 **Verdict now: C — RELEASE BLOCKED only on the owner items in doc 24 §5.**
-1. The email values (Resend key, sender, recipient: unreadable from Vercel).
+1. ~~The email values~~: **done 13:30 UTC; test email delivered** (doc 24 §2b).
 2. The DNS cut-over approval.
 3. The first genuine order and walkthrough.
 
@@ -26,10 +26,10 @@ No engineering defect is open.
 - RLS and admin guards checked.
 
 **Exact next action (engineering):**
-- On "email file ready": merge it into the runtime file, preflight, save, send one test email.
-- On "approved, cut over now": doc 24 §5.2.
+- On "approved, cut over now": doc 24 §5.2. After the COD env save, redeploy the same zip to force a fresh
+  process (doc 24 §2b).
 
-**Exact next action (owner):** doc 24 §5, items 1 and 2.
+**Exact next action (owner):** confirm the test email arrived; then doc 24 §5.2 (cut-over approval).
 
 ### Status report
 
@@ -42,7 +42,7 @@ No engineering defect is open.
 | Full admin | **PARTIAL** | guards PASS on Hostinger; full admin suites PASS isolated (§3 gate 7); the owner's own sign-in on Hostinger after cut-over (doc 36) |
 | COD checkout | **READY, gated** | all DB gates PASS (fresh dump); browser flag in bundle; server flag off until cut-over (API 403 now) |
 | Real order processing | NOT TESTED in production | needs cut-over + first genuine order (doc 37) |
-| Resend notifications | **BLOCKED (owner values)** | Vercel stores them as Sensitive; doc 24 §5.1 |
+| Resend notifications | **PASS (pre-cut-over)** | configured on Hostinger; test email `delivered` per Resend 13:40:54 UTC (doc 24 §2b); inbox receipt: owner |
 | Scheduled keepalive | **PASS** | Hostinger cron run 09:10 UTC wrote the heartbeat; GitHub keepalive `touched` 43→44 |
 | DNS and SSL | **READY, NOT AUTHORISED** | certificate valid for both names to 2027-01-22; 2-record plan + rollback (doc 24 §5–6) |
 | Performance | PARTIAL | Hostinger page loads equal to or faster than Vercel in the parity run; peak traffic unproven (LB-09) |
@@ -241,7 +241,7 @@ decisions.
 | 15 | Shipping quotes accurate | PASS (isolated, served/unserved); production NOT RE-TESTED | §A.1 |
 | 16 | Mandatory policies published | **PASS** | 5 pages, 2026-11-30 |
 | 17 | Catalog purchasable | PASS | 235 variants in the fresh dump; 228 purchasable at the last evaluator run |
-| 18 | Notification email works | PARTIAL | isolated delivery PASS; production test send pending (§4.8) |
+| 18 | Notification email works | **PASS** (Hostinger runtime configured; test email delivered per Resend) | doc 24 §2b |
 | 19 | Automatic notification retry | PASS (isolated, §A.1); GitHub retry green on Vercel | — |
 | 20 | Automatic Supabase keepalive | **PASS on Hostinger cron** (scheduled run 09:10 UTC wrote the heartbeat) + GitHub | doc 24 §3 |
 | 21 | GitHub backup keepalive | PASS | scheduled runs green |
