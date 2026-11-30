@@ -6,7 +6,7 @@
 
 | # | Gate | Evidence required | Status 2026-11-30 |
 |---|---|---|---|
-| 0 | `main` builds (hotfix PR #118) and PR #117 reviewed | CI `quality` + Vercel deploy green on `main` | **OPEN**: #118 awaits merge; #117 draft |
+| 0 | `main` builds (hotfix PR #118) and PR #117 reviewed | CI `quality` + Vercel deploy green on `main` | **PASS** for `main`: #118 merged 2026-11-30 (`e2f07e2`), CI `quality` + Vercel production deploy green, production smoke test 200s. #117 still a draft. |
 | 1 | Shared-hosting incident resolved | doc 19: hPanel graphs reviewed, decision recorded | **BLOCKED**: owner hPanel sign-in |
 | 2 | Hostinger build/runtime compatibility | doc 03: B1–B8 fixed; glibc 2.28 container build + runtime + standalone pass | **PASS (off-server)** |
 | 3 | Staging deploy on Hostinger serves the app | doc 04 §6 | **PASS (staging, read-only)**: path B, 2026-11-29, `db8a5b2` |

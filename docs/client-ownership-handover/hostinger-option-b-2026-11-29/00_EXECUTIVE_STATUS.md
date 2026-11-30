@@ -2,7 +2,7 @@
 
 > **2026-11-30 review pass:**
 > - **`main` does not build** since `220231a` (`next build --webpack`; CI `quality` and the Vercel production deploy failed; production still serves the previous deploy).
->   - Hotfix **PR #118**: one line, the tree becomes identical to `efaa0b5`. It is the recommended way to restore builds; merge after CI.
+>   - Hotfix **PR #118** (one line, the tree identical to `efaa0b5`) was **merged 2026-11-30** as `e2f07e2`. `main` CI and the Vercel production deploy are green; the read-only production smoke test passed. #117 now keeps `next build` for Vercel and `build:hostinger` for Hostinger.
 >   - #117 stays a draft for full review.
 > - **Security review of #117: PASS after one fix** (`82f087a`, origin check fails closed when `SITE_URL` is missing; doc 11 §6).
 > - **Capacity: UNVERIFIED**; owner checklist in doc 20.
