@@ -2,7 +2,8 @@
 
 > **2026-11-30 final-launch mandate (Claude Opus 5.5): the authoritative record is
 > `docs/client-ownership-handover/hostinger-option-b-2026-11-29/22_FINAL_LAUNCH_EXECUTION_LEDGER.md`.** Start at its §0. Supabase transfer readiness + verified backup: doc 23 (2026-11-30).
-> - Verdict **NO-GO**: engineering done (PR #117 draft, CI green); waiting on the owner action package (ledger §4).
+> - Verdict **C — RELEASE BLOCKED (owner-dependent)**: engineering done (PR #117 draft, head `fb75826` + docs, CI green;
+>   review findings A+B fixed); fresh production backup restore-verified (doc 23); waiting on the owner package (ledger §4).
 > - Proven on a production-flagged off-server bundle: launch mode, apex 308, HSTS, COD gate off→on by runtime env,
 >   COD integrity 31/32 (1 expected), immediate + recovered order alerts, Secure-cookie sign-in.
 > - Hostinger env API is a FULL replace (doc 05 §6). Never save a partial env.
