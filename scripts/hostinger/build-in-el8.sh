@@ -21,6 +21,9 @@ export PATH=/opt/node/bin:$PATH
 echo "== $(cat /etc/redhat-release) | $(ldd --version | head -1) | node $(node -v) npm $(npm -v) | $(uname -m)"
 if grep -qiE '^(SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|CRON_SECRET)=' /env; then echo "refusing: server secret in build env"; exit 1; fi
 rm -rf /app && mkdir -p /app && cp -a /src/. /app/ && cd /app
+# A build for the production Supabase project must satisfy the launch contract (launch mode, canonical host,
+# browser COD flag, no secrets): scripts/hostinger/preflight-env.mjs. Local/isolated builds are not checked.
+if grep -q '^NEXT_PUBLIC_SUPABASE_URL=.*xvmmjkrkgznnakcobmww' /env; then node scripts/hostinger/preflight-env.mjs --phase build /env; fi
 sha256sum package-lock.json
 npm ci --no-audit --no-fund 2>&1 | tail -1
 set -a; . /env; set +a
