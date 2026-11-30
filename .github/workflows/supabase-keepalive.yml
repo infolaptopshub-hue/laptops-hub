@@ -24,6 +24,9 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           ENDPOINT: ${{ vars.KEEPALIVE_CRON_URL || 'https://www.laptopshub.pk/api/cron/keepalive?source=github' }}
+          # Staleness alarm: hours allowed since the PREVIOUS touch by any scheduler. 26 h while GitHub/Vercel are the
+          # only schedulers; set the repository variable to 2 once the Hostinger 30-minute cron is live (doc 08 §6).
+          MAX_GAP_HOURS: ${{ vars.KEEPALIVE_MAX_GAP_HOURS || '26' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "::error::CRON_SECRET repository secret is not set. Keepalive cannot run. Configure the secret to match Vercel Production CRON_SECRET."
@@ -34,4 +37,4 @@ jobs:
           echo "HTTP $code"
           cat body.json || true
           [ "$code" = "200" ] || { echo "::error::keepalive returned HTTP $code"; exit 1; }
-          node -e 'const j=require("./body.json"); if(!j.ok){console.error(j); process.exit(1)}; if(!j.mode){console.error("missing mode"); process.exit(1)}; console.log("ok mode="+j.mode+" ping_count="+(j.ping_count||"n/a"))'
+          node -e 'const j=require("./body.json"); if(!j.ok){console.error(j); process.exit(1)}; if(!j.mode){console.error("missing mode"); process.exit(1)}; console.log("ok mode="+j.mode+" ping_count="+(j.ping_count||"n/a")+" previous="+(j.previous_ping_at||"n/a")+" by="+(j.previous_source||"n/a")+" gap_h="+(j.gap_seconds==null?"n/a":(j.gap_seconds/3600).toFixed(1))); const max=Number(process.env.MAX_GAP_HOURS)*3600; if(j.gap_seconds!=null && j.gap_seconds>max){console.error("::error::Supabase keepalive was STALE: "+(j.gap_seconds/3600).toFixed(1)+" h since the previous touch (limit "+process.env.MAX_GAP_HOURS+" h). The primary scheduler (Hostinger cron / Vercel) may have stopped. This run touched the database again; check the scheduler."); process.exit(1)}'

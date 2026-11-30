@@ -4,15 +4,16 @@ import { publicWriteBlockedResponse } from "@/lib/security/public-write-guard";
 import { processOutbox, RETRIES_STOPPED } from "@/lib/notify/outbox";
 import { createServiceClient } from "@/lib/supabase/server";
 import { runNotificationsCron, type KeepaliveResult } from "@/lib/cron/notifications-run";
+import { notificationsKeepaliveLabel } from "@/lib/cron/keepalive-label";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function touchKeepaliveIndependent(): Promise<KeepaliveResult> {
+async function touchKeepaliveIndependent(label: string): Promise<KeepaliveResult> {
   const sb = createServiceClient();
   try {
     const { data: touched, error: touchErr } = await sb.rpc("touch_keepalive", {
-      p_source: "vercel-notifications-cron",
+      p_source: label,
     });
     if (!touchErr && touched) {
       return { ok: true, mode: "touch_keepalive", ...(touched as object) };
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
   }
 
   const { status, body } = await runNotificationsCron({
-    touchKeepalive: touchKeepaliveIndependent,
+    touchKeepalive: () => touchKeepaliveIndependent(notificationsKeepaliveLabel(request.url)),
     processOutbox: () => processOutbox({ limit: 25 }),
     countNeedsAttention: async () => {
       const sb = createServiceClient();

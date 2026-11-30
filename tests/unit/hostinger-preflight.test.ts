@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-// @ts-expect-error -- plain .mjs script without type declarations
 import { checkEnv } from "../../scripts/hostinger/preflight-env.mjs";
 
 type R = { name: string; ok: boolean };

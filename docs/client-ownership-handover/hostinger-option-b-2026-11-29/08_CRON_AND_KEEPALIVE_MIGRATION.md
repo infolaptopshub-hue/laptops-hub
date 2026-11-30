@@ -41,7 +41,7 @@ down. A failed run emails the repository owner.
 # one-time, by the owner or in front of the owner (hPanel → File manager, or SSH):
 #   ~/.lh-cron-auth  contains exactly one line:  Authorization: Bearer <CRON_SECRET>
 #   chmod 600 ~/.lh-cron-auth   (outside public_html, so it is never served)
-curl -fsS --max-time 100 -H @"$HOME/.lh-cron-auth" "https://www.laptopshub.pk/api/cron/notifications?source=hostinger" -o /dev/null
+curl -fsS --max-time 100 -H @"$HOME/.lh-cron-auth" "https://www.laptopshub.pk/api/cron/notifications?source=hostinger-cron" -o /dev/null
 ```
 
 - `-H @file` reads the header from the file (curl 7.55+).
@@ -75,7 +75,7 @@ permission (doc 04).
 | 1 | Hostinger cron job exists, schedule `*/30 * * * *` | listed by `hosting cron-jobs list` |
 | 2 | Its command has no secret in it | `cron-jobs list` output shows `-H @…/.lh-cron-auth` only |
 | 3 | Secret file permissions | `600`, outside `public_html`; `https://www.laptopshub.pk/.lh-cron-auth` → 404 |
-| 4 | First run succeeds | `cron-jobs output` shows no curl error; the keepalive row's source is `vercel-notifications-cron` (the notifications route uses a fixed label; it ignores `?source=`) and its time is the run time |
+| 4 | First run succeeds | `cron-jobs output` shows no curl error; `last_source` is `hostinger-notifications-cron:hostinger-cron` (label from `src/lib/cron/keepalive-label.ts`; on Vercel it stays `vercel-notifications-cron`) and `last_ping_at` is the run time |
 | 5 | Keepalive row advances on each run | `ping_count` increases |
 | 6 | Wrong secret is refused | `401 unauthorized` |
 | 7 | Secret in a query string is ignored | `?secret=…` without a header → `401` |
@@ -109,3 +109,35 @@ production site has the same `CRON_SECRET` as the GitHub repository secret** (do
 
 `system_keepalive`, `touch_keepalive()`, `/api/cron/keepalive`, the notification outbox and its retry logic are
 unchanged by Option B (no migration, no route change; unit test `cron-notifications-keepalive`).
+
+## 6. Keepalive evidence and the staleness alarm (2026-11-30)
+
+**Schema** (migration `20261123120000`): `system_keepalive(id = 1, last_ping_at, last_source, ping_count)`, updated
+only by `touch_keepalive(p_source)` (service role). Older notes that say `touched_at` are wrong.
+
+**Observed on production (GitHub `supabase-keepalive` logs, read-only):**
+
+| Scheduled run (UTC) | `last_ping_at` | `ping_count` |
+|---|---|---|
+| 2026-11-28 20:54 | 2026-11-28 20:54:28 | 34 |
+| 2026-11-29 08:43 | 2026-11-29 08:43:47 | 38 |
+| 2026-11-29 21:17 | 2026-11-29 21:17:32 | 41 |
+
+The count rises by 3–4 between GitHub runs, so the other schedulers (Vercel cron, `notification-retry`) also touch the
+database today.
+
+**Staleness alarm (PR #117):**
+- `/api/cron/keepalive` now also returns `previous_ping_at`, `previous_source` and `gap_seconds`, i.e. the touch made
+  by *any* scheduler before this one.
+- The GitHub workflow fails, and GitHub emails the repository owner, when `gap_seconds` exceeds
+  `vars.KEEPALIVE_MAX_GAP_HOURS` (default 26 h). Once the Hostinger 30-minute cron is live, set the variable to `2`;
+  a failed run then means the primary scheduler stopped. The run itself still touches the database.
+- Dry-run of the workflow's check: a 55.6 h gap → exit 1 with `::error::`; a 1 h gap → exit 0. Against today's
+  production (no gap field yet) it prints `n/a` and passes, so it can merge safely before the cut-over.
+
+**GitHub schedule inactivity risk:** GitHub disables scheduled workflows in a public repository after 60 days without
+repository activity, and emails a warning first. The Hostinger cron (primary) does not depend on GitHub. When GitHub
+emails that warning, re-enable the workflow from the Actions tab, or push any commit.
+
+**Not promised:** keepalive lowers the chance of a Supabase Free inactivity pause; it is not a guarantee. A paid plan
+is the provider's way to remove pausing. Keepalive is not a backup (doc 06 §3).

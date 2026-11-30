@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { emailConfigured, sendEmail } from "@/lib/notify/send-email";
+import { keepaliveGapSeconds } from "@/lib/cron/keepalive-label";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,11 +42,19 @@ export async function GET(request: Request) {
   const source = new URL(request.url).searchParams.get("source") || "cron";
   const sb = createServiceClient();
 
+  // The previous touch (by any scheduler), read first so callers can alarm on a stale gap (doc 08 §6).
+  const { data: prev } = await sb.from("system_keepalive").select("last_ping_at, last_source").eq("id", 1).maybeSingle();
+  const previous = {
+    previous_ping_at: (prev?.last_ping_at as string | undefined) ?? null,
+    previous_source: (prev?.last_source as string | undefined) ?? null,
+    gap_seconds: keepaliveGapSeconds(prev?.last_ping_at as string | undefined),
+  };
+
   // Prefer the dedicated keepalive RPC (migration 20261123120000). Fall back to a tiny indexed read.
   const { data: touched, error: touchErr } = await sb.rpc("touch_keepalive", { p_source: source.slice(0, 80) });
   if (!touchErr && touched) {
     return NextResponse.json(
-      { ok: true, mode: "touch_keepalive", ...((touched as object) || {}) },
+      { ok: true, mode: "touch_keepalive", ...((touched as object) || {}), ...previous },
       { headers: { "Cache-Control": "no-store" } },
     );
   }

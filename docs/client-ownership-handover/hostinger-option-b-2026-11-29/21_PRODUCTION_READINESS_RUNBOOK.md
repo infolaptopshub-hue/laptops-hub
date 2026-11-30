@@ -61,7 +61,7 @@ The project URL and keys do not change on transfer, so the app needs no redeploy
 | 4.1 | Hostinger cron:<br>- `/api/cron/notifications` every 15 min and `/api/cron/keepalive` daily;<br>- both with `Authorization: Bearer` read from `~/.lh-cron-auth` (chmod 600, outside `public_html`). | READY (commands written) / NOT TESTED | doc 08 §2 |
 | 4.2 | Exactly one notification scheduler: disable `notification-retry.yml` (or empty `NOTIFY_CRON_URL`) only **after** 4.1 is seen working. Keep `supabase-keepalive.yml` as a second keepalive. | OWNER approval | doc 08 |
 | 4.3 | Vercel's own cron stays until 4.1 has run for 24 h; then the Vercel project is kept, idle, for 14 days (rollback). | OWNER | doc 14 |
-| 4.4 | Real keepalive evidence: `system_keepalive.touched_at` advances each day for 3 days (read-only query). This does **not** guarantee Supabase Free never pauses. | NOT TESTED | doc 08 §4 |
+| 4.4 | Real keepalive evidence: `system_keepalive.last_ping_at` advances and `ping_count` increases on every scheduled run for 3 days, with `last_source` naming the scheduler (the GitHub keepalive log prints all three; no SQL needed). This does **not** guarantee Supabase Free never pauses. | NOT TESTED | doc 08 §4 |
 | 4.5 | Resend from Hostinger: **Settings → Notifications → Send test** to the staff mailbox; then one delayed-alert recovery | NOT TESTED | doc 09 §3 |
 | 4.6 | External uptime monitor on `www` and the CRM (free tier) | OWNER choice | doc 34 F |
 
