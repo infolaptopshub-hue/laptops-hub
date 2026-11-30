@@ -3,23 +3,27 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~07:30 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~08:00 UTC, Claude Opus 5.5)
 
 - **Verdict now: C — RELEASE BLOCKED (owner-dependent).** No engineering defect is open. Every remaining gate needs
   an owner action from §4: merge approval, Supabase transfer, production secrets, DNS/TLS approval, live-order
   go-ahead, first genuine order, walkthrough.
-- **Code:** PR #117 (draft), head `fb75826` (+ docs). Checks green on `fb75826`: quality and the Vercel preview build.
+- **Code: PR #117 MERGED** on the owner's approval, 2026-11-30 (merge commit `232e2fa`, head `1592157`).
+  - On `232e2fa`: `main` CI success, Vercel production deploy success.
+  - Manual monitor runs on `main`: `supabase-keepalive` success (**`outcome=touched`, ping_count 43 → 44**);
+    `notification-retry` success (`configured=true`, 0 failed); `site-health` success (10/10, certificate 55 days).
+  - Read-only production smoke: 8 key pages 200 (≤ 1.1 s); apex 308; no coming-soon text; CRM 200.
+- **Earlier on the branch:** checks green on `fb75826`, including quality and the Vercel preview build.
   - The Hostinger EL8 bundle of `fb75826` built in 473 s (sha256 `b3c4f5f1…3686`, clean tree, no `.env`/`.sql`).
-  - `main` = `e2f07e2`. Production is still on Vercel, untouched.
+  - `main` = `232e2fa`. Production is still served by Vercel; Vercel stays the rollback platform.
 - **Done this session:**
   - review findings A and B fixed (§A.3);
   - fresh production backup taken, encrypted and restore-verified (doc 23);
   - checkout gates re-read from it (§C).
-- **Exact next action (engineering):** on the owner's merge approval, merge #117, then:
-  - watch `main` CI and the Vercel deploy;
-  - run one manual `supabase-keepalive` run and expect `outcome=touched`;
-  - run one `notification-retry` run.
-- **Exact next action (owner):** §4, items 3, 4 and 5a (merge, Supabase organisation, move the backup off-site).
+- **Exact next action (engineering):** none safe without the owner. Watch the scheduled monitor runs on `main`;
+  any failure email is real.
+- **Exact next action (owner):** §4 items 4 and 5 (Supabase organisation, move the backup off-site, transfer), then
+  item 6 (production secrets).
 
 ## 1. Phases
 
@@ -174,7 +178,7 @@ Vercel stays deployable for 14 days (doc 14).
 | LB-12 | P2 | HttpOnly | Auth cookies readable by page JS | the browser sign-in client needs them | accepted; SameSite=Lax + origin check; no third-party admin scripts | doc 11 U6 | — | **ACCEPTED** |
 | LB-13 | P3 | Docs | `touched_at` in docs; Vercel `SITE_URL` "probably unset" | stale notes | corrected (doc 08 §6, doc 21, doc 05) | — | eng | **PASS** |
 | LB-14 | P2 | GitHub schedules | Disabled after 60 days without repository activity | GitHub policy | Hostinger cron is primary; re-enable on GitHub's warning email | doc 08 §6 | owner | **ACCEPTED** (documented) |
-| LB-16 | P1 | Monitoring | Keepalive / notification monitors could report green while broken | fallback read counted as success; missing secret/email = skip | `keepalive-run.ts`, `cron-verdict.mjs` | unit + real route + bundle (§A.3) | eng | **PASS** (live after merge) |
+| LB-16 | P1 | Monitoring | Keepalive / notification monitors could report green while broken | fallback read counted as success; missing secret/email = skip | `keepalive-run.ts`, `cron-verdict.mjs` | unit + real route + bundle (§A.3); live on `main`: keepalive `touched` 43 → 44 | eng | **PASS** |
 | LB-17 | P2 | Catalogue media | All 964 product images on `cdn.shopify.com` | imported from Shopify | backed up (doc 23); migrate to `cms-media` = owner decision D-B8 | — | owner | **OPEN** (not launch-blocking while Shopify files exist) |
 | LB-15 | P0 | Supabase Free | Inactivity pause still possible despite keepalive | provider policy | best-effort keepalive + alarm; a paid plan removes it (owner decision) | doc 08 §6 | owner | **DISCLOSED** |
 
@@ -185,7 +189,7 @@ decisions.
 
 | # | Gate | Status | Evidence |
 |---|---|---|---|
-| 1 | PR #117 reviewed, merged | **PARTIAL** | review findings A+B fixed (§A.3); CI green on `fb75826`; merge needs owner approval (§4.3) |
+| 1 | PR #117 reviewed, merged | **PASS** | findings A+B fixed (§A.3); merged `232e2fa` on the owner's approval; `main` CI + Vercel production deploy success |
 | 2 | Production build green | PASS (Vercel `main` + PR preview on `fb75826`; Hostinger EL8 bundle of `fb75826`, sha `b3c4f5f1…`) / production-env bundle NOT BUILT (needs §4.6 public values only) | CI; §A.3 |
 | 3 | Hostinger capacity acceptable | **PARTIAL** | headroom confirmed, peak unproven (LB-09, doc 20 §5) |
 | 4 | Real Hostinger production app deployed | NOT TESTED | needs §4 |
@@ -236,7 +240,7 @@ technical gate passes.
    confirm what it is.
 2. **Host decision (D-B3, doc 18).** Hostinger shared only if item 1 shows headroom. Otherwise Vercel stays (no
    purchase needed) or a VPS is bought (your purchase).
-3. **Merge approval for PR #117.** Repository rules don't require it (`main` is unprotected), but earlier
+3. **DONE 2026-11-30: PR #117 merged (`232e2fa`).** Earlier text kept for the record. **Merge approval for PR #117.** Repository rules don't require it (`main` is unprotected), but earlier
    instructions do.
 
    Engineering then merges and checks `main` CI, the Vercel deploy and the read-only production smoke test.
