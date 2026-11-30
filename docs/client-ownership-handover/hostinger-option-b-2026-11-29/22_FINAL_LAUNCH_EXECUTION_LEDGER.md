@@ -3,33 +3,40 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~13:50 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~14:05 UTC, Claude Opus 5.5)
 
 **Two milestones (owner decision 2026-11-30):**
-- **A. Hostinger ecommerce production: DEPLOYED, PRE-CUT-OVER** (doc 24). Vercel still serves the public domain.
+- **A. Hostinger ecommerce production: LIVE.** DNS cut over 2026-11-30 13:49 UTC on the owner's "cut over now"
+  (doc 24 §7). Hostinger now serves `www.laptopshub.pk` and the apex. Vercel stays deployable as rollback for 14 days.
 - **B. Supabase organisation transfer: DEFERRED BY OWNER** (doc 23 §6). Not a launch gate.
 
-**Verdict now: C — RELEASE BLOCKED only on the owner items in doc 24 §5.**
-1. ~~The email values~~: **done 13:30 UTC; test email delivered** (doc 24 §2b).
-2. The DNS cut-over approval.
-3. The first genuine order and walkthrough.
+**Verdict now: B — LIVE AND OPERATIONAL; FINAL MERCHANT SIGN-OFF PENDING.**
+Remaining owner items, and only these:
+1. The first genuine order (doc 37), placed or supervised by the owner. Delivery and cash are recorded only when
+   they really happen.
+2. The 14-step merchant walkthrough (doc 36), including the owner's own admin sign-in on Hostinger.
 
 No engineering defect is open.
 
-**Done 2026-11-30:**
-- Production website `laptopshub.pk` on Hostinger, bundle `3b84263`.
-- Runtime env (service key + new cron secret, server COD flag absent).
-- Hostinger cron for keepalive (`*/30`) and notifications (`*/10`): **a scheduled run was observed writing the
-  heartbeat.**
-- Certificate for both names already valid (LB-10 cleared).
-- 279/279 sitemap URLs 200; Playwright parity with Vercel.
-- RLS and admin guards checked.
+**Done 2026-11-30 (cut-over, doc 24 §7):**
+- Vercel DNS: 2 A records added (`@` and `www` → Hostinger). Nothing else changed. Authoritative and public
+  resolvers (1.1.1.1, 8.8.8.8, 9.9.9.9) answer Hostinger.
+- Live checks without forced resolution: home 200, apex 308 → www, http → https 301, HSTS, certificate for both
+  names to 2027-01-22, robots/canonical/`index, follow`, sitemap 279 URLs.
+- COD on: `COD_CHECKOUT_ENABLED=true` (preflight `live` 16/16, full env save, same zip redeployed). `/api/checkout/cod`
+  now answers 400 (validation), not 403. Checkout page shows "Place COD order". Server quote correct (list Rs 49,000
+  → Rs 46,550 after the 5 % campaign + Rs 360 delivery + Rs 50 COD = Rs 46,960). No order was submitted.
+- GitHub: `CRON_SECRET` replaced with the Hostinger secret; `KEEPALIVE_MAX_GAP_HOURS=2`. `supabase-keepalive`,
+  `notification-retry` and `site-health` dispatched: all 3 green against Hostinger.
+- CRM `app.laptopshub.pk` 200 and easequran.org 200, both unaffected. No runtime errors in the Hostinger log.
 
-**Exact next action (engineering):**
-- On "approved, cut over now": doc 24 §5.2. After the COD env save, redeploy the same zip to force a fresh
-  process (doc 24 §2b).
+**Exact next action (engineering):** after 14 days with no rollback, retire the Vercel daily cron and plan the
+Vercel teardown (DNS zone move is a separate, planned change: §5). Watch the 3 GitHub monitors.
 
-**Exact next action (owner):** confirm the test email arrived; then doc 24 §5.2 (cut-over approval).
+**Exact next action (owner):** doc 37 (first genuine order), then doc 36 (walkthrough), then sign off.
+
+**Rollback:** delete the two A records (`npx vercel dns rm <record id>`, ids in doc 24 §7). Vercel serves again
+within the TTL.
 
 ### Status report
 
@@ -37,19 +44,19 @@ No engineering defect is open.
 
 | Area | Status | Evidence |
 |---|---|---|
-| Production deployment | **PASS** (pre-cut-over) | doc 24 §1; bundle `3b84263`, build `01a22ba4…` |
-| Public storefront | **PASS on Hostinger runtime**; public DNS still Vercel | 279/279 URLs; Playwright parity desktop + mobile |
-| Full admin | **PARTIAL** | guards PASS on Hostinger; full admin suites PASS isolated (§3 gate 7); the owner's own sign-in on Hostinger after cut-over (doc 36) |
-| COD checkout | **READY, gated** | all DB gates PASS (fresh dump); browser flag in bundle; server flag off until cut-over (API 403 now) |
-| Real order processing | NOT TESTED in production | needs cut-over + first genuine order (doc 37) |
-| Resend notifications | **PASS (pre-cut-over)** | configured on Hostinger; test email `delivered` per Resend 13:40:54 UTC (doc 24 §2b); inbox receipt: owner |
-| Scheduled keepalive | **PASS** | Hostinger cron run 09:10 UTC wrote the heartbeat; GitHub keepalive `touched` 43→44 |
-| DNS and SSL | **READY, NOT AUTHORISED** | certificate valid for both names to 2027-01-22; 2-record plan + rollback (doc 24 §5–6) |
-| Performance | PARTIAL | Hostinger page loads equal to or faster than Vercel in the parity run; peak traffic unproven (LB-09) |
+| Production deployment | **PASS (LIVE)** | doc 24 §1, §7; bundle `3b84263`, build `01a22cba…` (COD-on redeploy) |
+| Public storefront | **PASS (LIVE)** | public DNS → Hostinger; 279 sitemap URLs; earlier Playwright parity desktop + mobile |
+| Full admin | **PARTIAL** | guards PASS on Hostinger; full admin suites PASS isolated (§3 gate 7); the owner's own sign-in (doc 36) |
+| COD checkout | **PASS (open)** | all gates open; API 400 on invalid input; checkout renders; server quote correct; no test order created |
+| Real order processing | NOT TESTED in production | first genuine order (doc 37) |
+| Resend notifications | **PASS** | test email delivered 13:40:54 UTC; owner confirmed receipt |
+| Scheduled keepalive | **PASS** | Hostinger cron `*/30`; GitHub keepalive green after secret switch |
+| DNS and SSL | **PASS (LIVE)** | doc 24 §7 |
+| Performance | PARTIAL | live pages 1–2 s; peak traffic unproven (LB-09) |
 | Security | PASS | HSTS, apex 308, origin pinning, RLS, admin guards, cron auth, secret scan |
 | Backups | PASS | doc 23 §2; owner confirmed the off-site copy |
-| Recovery | PASS (documented) | doc 24 §6, doc 14 |
-| Customer acceptance | NOT TESTED | after cut-over |
+| Recovery | PASS (documented) | doc 24 §6–7 |
+| Customer acceptance | NOT TESTED | first genuine order |
 | Merchant acceptance | NOT TESTED | doc 36 walkthrough with the owner |
 
 **B. Deferred client ownership tasks**
@@ -227,7 +234,7 @@ decisions.
 | 1 | PR #117 reviewed, merged | **PASS** | findings A+B fixed (§A.3); merged `232e2fa` on the owner's approval; `main` CI + Vercel production deploy success |
 | 2 | Production build green | PASS (Vercel `main` + PR preview on `fb75826`; Hostinger EL8 bundle of `fb75826`, sha `b3c4f5f1…`) / production-env bundle NOT BUILT (needs §4.6 public values only) | CI; §A.3 |
 | 3 | Hostinger capacity acceptable | **PARTIAL** | headroom confirmed, peak unproven (LB-09, doc 20 §5) |
-| 4 | Real Hostinger production app deployed | **PASS (pre-cut-over)** | doc 24 §1–2 |
+| 4 | Real Hostinger production app deployed | **PASS (LIVE)** | doc 24 §1–2, §7 |
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
 | 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
 | 7 | Full merchant admin works | PARTIAL | isolated suites + walkthrough doc 36 prepared; production on Hostinger NOT TESTED |
@@ -248,7 +255,7 @@ decisions.
 | 22 | Failure alerts work | PARTIAL | false greens removed (§A.3); exit codes proven; a real GitHub failure email not yet observed |
 | 23 | Database backup verified | **PASS** (off-site copy: owner confirmed stored and verified, 2026-11-30) | fresh production dump restore-tested, 36/36 tables equal (doc 23 §2); owner moves the encrypted file (§4.5a) |
 | 24 | Storage backup verified | **PASS** | `cms-media` 1/1 object size-verified; 964/964 Shopify-hosted product images with sha256 (doc 23 §2) |
-| 25 | DNS moved correctly | NOT AUTHORISED | §4.9 |
+| 25 | DNS moved correctly | **PASS** | doc 24 §7 (2026-11-30 13:49 UTC) |
 | 26 | SSL valid | **PASS (pre-issued)**: Hostinger serves a valid Let's Encrypt certificate for both names until 2027-01-22 | doc 24 §1 |
 | 27 | Apex → www | PASS (Vercel today; Hostinger bundle runtime) | §A.1 |
 | 28 | Public SEO indexing correct | PASS (Vercel today; bundle runtime) | site-health; §A.1 |
