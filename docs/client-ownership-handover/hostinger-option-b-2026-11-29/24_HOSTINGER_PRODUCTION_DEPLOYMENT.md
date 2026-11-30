@@ -146,7 +146,7 @@ Notes:
   replaces it with the discounted figure once the address is complete. This is the existing behaviour and not
   related to the cut-over.
 - The anonymous COD endpoint has no origin check by design (LB-05); a cross-origin empty POST also gets 400.
-- The Vercel project's own daily cron now would now reach Hostinger with Vercel's old secret and get 401 (expected, not yet observed; harmless).
+- The Vercel project's own daily cron would now reach Hostinger with Vercel's old secret and get 401 (expected, not yet observed; harmless).
   Retire it once the 14-day rollback window ends.
 
 **Rollback (unchanged):** `npx vercel dns rm rec_59cbe5e9c7cbe8f8e4d83608` and `npx vercel dns rm
