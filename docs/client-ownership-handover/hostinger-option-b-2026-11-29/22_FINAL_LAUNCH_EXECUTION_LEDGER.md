@@ -5,11 +5,9 @@
 
 ## 0. Resume (last update 2026-11-30 ~08:20 UTC, Claude Opus 5.5)
 
-- **2026-11-30 08:18 UTC:**
-  - the owner reported the Supabase transfer done, but the live API still shows organisation
-    `ueulxpdsqoxctaonswwm` (engineer): **TRANSFER NOT VERIFIED** (doc 23 §6);
-  - the stop rule holds: no cut-over step;
-  - the owner has confirmed the backup is stored off-site and verified (owner statement), which closes §4.5a.
+- **2026-11-30: SUPABASE ORGANIZATION TRANSFER — DEFERRED BY OWNER** (doc 23 §6). It is milestone B, separate
+  from the Hostinger production launch (milestone A). The production site uses the same project, which stays in
+  its current organisation. The owner has confirmed the backup is stored off-site and verified (§4.5a done).
 
 - **Verdict now: C — RELEASE BLOCKED (owner-dependent).** No engineering defect is open. Every remaining gate needs
   an owner action from §4: merge approval, Supabase transfer, production secrets, DNS/TLS approval, live-order
@@ -202,7 +200,7 @@ decisions.
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
 | 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
 | 7 | Full merchant admin works | PARTIAL | isolated suites + walkthrough doc 36 prepared; production on Hostinger NOT TESTED |
-| 8 | Same Supabase project under client ownership | **FAIL (not yet effective)** | 08:18 UTC: API still shows the engineer organisation (doc 23 §6) |
+| 8 | Same Supabase project under client ownership | **DEFERRED BY OWNER** (milestone B; not a launch gate) | doc 23 §6 |
 | 9 | Production data intact | NOT TESTED | after transfer (doc 07) |
 | 10 | Auth and permissions intact | PARTIAL | role matrices (isolated); production after transfer |
 | 11 | Storage and product media | PARTIAL | staging images OK (doc 04); bucket copy on transfer day |
