@@ -13,7 +13,7 @@
 | Secret scan | 2,805 files scanned against the real service-key and cron-secret values: 0 hits. No `.env` files. |
 | Build env (public values only) | `APP_DEPLOY_ENV=production`, `SITE_URL` and `NEXT_PUBLIC_SITE_URL` = `https://www.laptopshub.pk`, the production Supabase URL and anon key, `NEXT_PUBLIC_COD_CHECKOUT_ENABLED=true`, `NEXT_TELEMETRY_DISABLED=1`. Preflight `--phase build`: **13/13 PASS**. |
 | Runtime env (hPanel; one full replace from a private file) | the build values + `SUPABASE_SERVICE_ROLE_KEY` (from the Supabase CLI, same project) + `CRON_SECRET` (new, 64 hex, Hostinger-only). **`COD_CHECKOUT_ENABLED` is absent**, so the server refuses orders until cut-over. Names verified with `list-environment-variables` (9). |
-| Missing runtime values | `RESEND_API_KEY`, `STORE_FROM_EMAIL`, `STORE_NOTIFY_EMAIL`. Vercel stores them as Sensitive (unreadable by anyone), so the owner provides them (§5). Preflight `--phase prelive` fails on exactly these 3. |
+| Email values | **Added 2026-11-30 13:30 UTC** from the owner's file (`owner-email.env`). The sender is on `send.laptopshub.pk` (the Resend records in DNS); the recipient is the staff address. Preflight `--phase prelive`: **16/16 PASS**. Saved as one full replace: 12 variables. |
 | Private files (workstation only, never committed) | `D:\LaptopsHub-Backups\secrets\lh-prod-build.env`, `lh-prod-runtime.env`. Every later env save must start from `lh-prod-runtime.env` (full-replace rule, doc 05 §6). |
 | Certificate | Hostinger already serves a **valid Let's Encrypt certificate for `laptopshub.pk` and `www.laptopshub.pk`**, until 2027-01-22. Lifetime SSL, auto-renewed; CAA allows Let's Encrypt. Checked with `openssl s_client` and strict `curl`. **LB-10 cleared before cut-over.** |
 
@@ -33,6 +33,24 @@
 | RLS via the public key | `orders`, `admin_memberships`, `notification_outbox`, `system_keepalive`, `order_addresses` → 42501. `rpc/touch_keepalive` → permission denied. |
 | Cron auth | wrong secret → 401 |
 | Real heartbeat | `outcome=touched` 45 → 46 (manual), 47 (notifications cron) |
+
+## 2b. Email (2026-11-30)
+
+| Check | Result |
+|---|---|
+| App reports email configured | `/api/cron/notifications` → `configured: true`, 0 failed, 0 needing attention (13:40 UTC) |
+| One test email to the staff recipient | sent through Resend with the production key and sender (idempotency key `lh-hostinger-email-test-2026-11-30`). **Resend status `delivered` at 13:40:54 UTC.** Inbox receipt: the owner confirms. |
+| Customers | none emailed; the customer-email mode is unchanged (database settings) |
+
+**Operational rule found: an env save takes effect only in a NEW Node process.**
+- Hostinger's LiteSpeed runner (`lsnode`) stops the process after 300 s without requests and starts it on the next
+  request.
+- `restart-application` returned success but did not replace the running process. It still reported
+  `configured: false` until the 13:40 cold start.
+- **At cut-over, live traffic keeps the old process alive.** So after setting `COD_CHECKOUT_ENABLED=true`,
+  redeploy the same zip (path B, about 9 s), which always starts a fresh process. Then verify
+  `/api/checkout/cod` returns 400, not 403.
+- Never assume a save applied: check it.
 
 ## 3. Schedulers (keepalive no longer depends on Vercel)
 
@@ -78,7 +96,8 @@ Hostinger, its outbox step returns `configured:false` before claiming anything.
 
 ## 5. Exact owner approvals still needed (only these)
 
-1. **Email values:**
+1. **DONE 2026-11-30: email values** (file received, configured, test delivered; inbox receipt for the owner to
+   confirm). Earlier text kept for the record. **Email values:**
    - Put `RESEND_API_KEY`, `STORE_FROM_EMAIL` and `STORE_NOTIFY_EMAIL` (the same values as on Vercel, or a new
      Resend key) into `D:\LaptopsHub-Backups\secrets\owner-email.env`, one `NAME=value` per line, and say "email
      file ready".
@@ -89,8 +108,8 @@ Hostinger, its outbox step returns `configured:false` before claiming anything.
    - In Vercel DNS, add `A @ 45.130.228.253` and `A www 45.130.228.253` (TTL 60). Nothing else changes: the CRM,
      the Resend `send.` records, the Google verification TXT and the CAA records stay.
    - Verify DNS, the certificate, HSTS, the apex 308 and the home page from outside.
-   - Set `COD_CHECKOUT_ENABLED=true` (full env save; preflight `--phase live`). Check that `/api/checkout/cod`
-     returns 400 (validation), not 403.
+   - Set `COD_CHECKOUT_ENABLED=true` (full env save; preflight `--phase live`), then **redeploy the same zip** to
+     force a fresh process (§2b). Check that `/api/checkout/cod` returns 400 (validation), not 403.
    - Switch the GitHub secret and variable (§3). Run the 3 GitHub monitors once.
    - Rollback: delete the two A records; Vercel serves again within the TTL.
 3. **First genuine order + walkthrough** (docs 37 and 36): you place or supervise it after cut-over. Delivery and
