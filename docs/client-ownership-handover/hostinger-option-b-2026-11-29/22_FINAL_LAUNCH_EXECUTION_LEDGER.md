@@ -3,7 +3,13 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~08:00 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~08:20 UTC, Claude Opus 5.5)
+
+- **2026-11-30 08:18 UTC:**
+  - the owner reported the Supabase transfer done, but the live API still shows organisation
+    `ueulxpdsqoxctaonswwm` (engineer): **TRANSFER NOT VERIFIED** (doc 23 §6);
+  - the stop rule holds: no cut-over step;
+  - the owner has confirmed the backup is stored off-site and verified (owner statement), which closes §4.5a.
 
 - **Verdict now: C — RELEASE BLOCKED (owner-dependent).** No engineering defect is open. Every remaining gate needs
   an owner action from §4: merge approval, Supabase transfer, production secrets, DNS/TLS approval, live-order
@@ -196,7 +202,7 @@ decisions.
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
 | 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
 | 7 | Full merchant admin works | PARTIAL | isolated suites + walkthrough doc 36 prepared; production on Hostinger NOT TESTED |
-| 8 | Same Supabase project under client ownership | BLOCKED | owner transfers (§4.5) |
+| 8 | Same Supabase project under client ownership | **FAIL (not yet effective)** | 08:18 UTC: API still shows the engineer organisation (doc 23 §6) |
 | 9 | Production data intact | NOT TESTED | after transfer (doc 07) |
 | 10 | Auth and permissions intact | PARTIAL | role matrices (isolated); production after transfer |
 | 11 | Storage and product media | PARTIAL | staging images OK (doc 04); bucket copy on transfer day |
@@ -211,7 +217,7 @@ decisions.
 | 20 | Automatic Supabase keepalive | PASS on Vercel (34 → 38 → 41 over scheduled runs); Hostinger cron NOT TESTED | doc 08 §6 |
 | 21 | GitHub backup keepalive | PASS | scheduled runs green |
 | 22 | Failure alerts work | PARTIAL | false greens removed (§A.3); exit codes proven; a real GitHub failure email not yet observed |
-| 23 | Database backup verified | **PASS** (off-site copy PARTIAL) | fresh production dump restore-tested, 36/36 tables equal (doc 23 §2); owner moves the encrypted file (§4.5a) |
+| 23 | Database backup verified | **PASS** (off-site copy: owner confirmed stored and verified, 2026-11-30) | fresh production dump restore-tested, 36/36 tables equal (doc 23 §2); owner moves the encrypted file (§4.5a) |
 | 24 | Storage backup verified | **PASS** | `cms-media` 1/1 object size-verified; 964/964 Shopify-hosted product images with sha256 (doc 23 §2) |
 | 25 | DNS moved correctly | NOT AUTHORISED | §4.9 |
 | 26 | SSL valid | NOT TESTED (Hostinger) | LB-10 |

@@ -114,3 +114,19 @@ its files are deleted, the catalogue loses its images, whatever the host.
 - **The transfer itself:** the owner can transfer the project back. Data is never copied, so nothing is lost.
 - **Data loss** (never expected from a transfer): restore §2 into a new throwaway project first, compare, then
   decide with the owner. **Never restore over newer genuine orders** (doc 14).
+
+## 6. Post-transfer check log
+
+| When (UTC) | Check | Result |
+|---|---|---|
+| 2026-11-30 08:17 and 08:18 | `supabase projects list` (live Management API), project `xvmmjkrkgznnakcobmww` | **FAIL: organisation is still `ueulxpdsqoxctaonswwm`** (the engineer organisation, "mudasarimamofficial's Org"). Status `ACTIVE_HEALTHY`, region `ap-southeast-1`, name "Laptops Hub". The owner had reported the transfer done. |
+
+**Result: TRANSFER NOT VERIFIED. Stop rule applies:** no Hostinger cut-over step until the dashboard and the API
+both show the client's organisation.
+
+**Possible causes for the owner to check in the dashboard:**
+- the transfer was confirmed on a different project;
+- the final confirmation step was not completed;
+- the target was the same organisation.
+
+The project itself is healthy and unchanged.
