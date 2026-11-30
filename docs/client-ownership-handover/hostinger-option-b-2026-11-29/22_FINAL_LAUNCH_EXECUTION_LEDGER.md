@@ -1,0 +1,252 @@
+# 22 — Final launch execution ledger (Option B: Laptops HUB on the client's Hostinger)
+
+> **The single persistent record for the launch.** Update after every milestone. A new session resumes from
+> **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
+
+## 0. Resume (last update 2026-11-30 ~02:45 UTC, Claude Opus 5.5)
+
+- **Verdict now: NO-GO — NOT SAFE TO LAUNCH.** Engineering is ready. The open gates belong to the owner (§4):
+  hPanel capacity evidence, host decision, merge approval, Supabase transfer, production secrets, DNS approval,
+  genuine first order.
+- **Code:** PR #117 (draft) on `migration/hostinger-option-b-2026-11-29`, head `3a61278`; all checks green on
+  `93020fb` and earlier heads (the latest push is waiting for its run).
+  - `main` = `e2f07e2`; production is still on Vercel, untouched.
+- **Exact next action (engineering):** nothing safe is left without the owner. Wait for §4 answers, then start
+  §1 Phase E in order.
+- **Exact next action (owner):** §4, items 1–3 first (hPanel, host decision, merge).
+
+## 1. Phases
+
+### Phase A — Engineering (status: COMPLETE, pending owner merge approval)
+
+| Commit | Change | Evidence |
+|---|---|---|
+| `a0ea1ae` | Proxy-aware visitor IP (`src/lib/security/client-ip.ts`): `X-Real-IP`, then the LAST `X-Forwarded-For` entry when `APP_DEPLOY_ENV` is set; COD `ip_hash` uses it. HSTS when `APP_DEPLOY_ENV=production` (not on Vercel). | unit `client-ip` (fails on the old code), `security-headers-config`; Hostinger header probe (doc 11 §7) |
+| `cf4dcb4` | Apex → www 308 in middleware (`canonical-host.ts`) | unit `canonical-host`; **runtime: 308 with path + query on `/`, `/collections/laptops?page=2`, `/sitemap.xml`, and with Hostinger's appended `X-Forwarded-Host`** (bundle `8b53acc`, §A.1) |
+| `e35264e` | `Secure` auth cookies on HTTPS deployments (`src/lib/supabase/cookie-options.ts`; server + browser + auth confirm route). `scripts/hostinger/preflight-env.mjs` (launch-contract check). | unit `auth-cookie-options`, `hostinger-preflight` (20 negative cases). CI failed on this head (a test type directive); fixed in `8b53acc`. |
+| `8b53acc` | Keepalive staleness alarm (`previous_ping_at`, `gap_seconds`; workflow fails above `KEEPALIVE_MAX_GAP_HOURS`). Host-aware keepalive label for the notifications cron. | unit `keepalive-label`; workflow check dry-run: stale 55.6 h → exit 1, fresh → exit 0; runtime §A.1 |
+| `93020fb` | `X-Robots-Tag: noindex, nofollow` on any non-canonical host in self-hosted production (the temporary `*.hostingersite.com` name never becomes a duplicate indexed site) | unit `canonical-host`; runtime §A.2 |
+| `3a61278` | Hourly `site-health` workflow + `scripts/monitor/site-health.mjs` | live production 10/10 PASS; staging 4 FAIL → exit 1 (alarm proven) |
+
+Checks on every commit: `tsc` 0 errors, `eslint` 0, `npm run test:unit` all pass (70 unit test files).
+
+**What PR #117 changes on Vercel:** the build (`next build`, Turbopack) is unchanged, `NEXT_OUTPUT=standalone` is
+opt-in, and every self-hosted rule needs `APP_DEPLOY_ENV`, which Vercel never sets. Vercel-visible changes are
+limited to:
+- `Secure` on auth cookies (HTTPS anyway);
+- the keepalive response gains three fields;
+- the notifications cron's keepalive label adds `:source` when one is passed.
+
+#### A.1 Runtime proof — bundle `8b53acc` (2026-11-30)
+
+**Build:** off-server, `scripts/hostinger/build-in-el8.sh` in AlmaLinux 8 / glibc 2.28 / Node 22.23.5, 376 s.
+- Output: 2,804 files; zip sha256 `d16917d24c1ffd4a9c23674de25427b4e9b9666a518d8fc6cab85cc62acc285d`.
+- Build env: `APP_DEPLOY_ENV=production`, `SITE_URL=https://www.laptopshub.pk`, `NEXT_PUBLIC_COD_CHECKOUT_ENABLED=true`,
+  `SITE_PRELAUNCH` unset. The Supabase URL and anon key were those of the **local** stack.
+
+**Run:** in a fresh AlmaLinux 8 container exactly as Hostinger runs it (`npm install` → "up to date"; `node server.js`),
+against the local Supabase and a stand-in mail API. No production system was involved.
+
+| Check | Result |
+|---|---|
+| Secret scan of the zip | 0 `.env` files, 0 server-secret values, 0 `service_role` tokens. One `sb_secret_` pattern match is library code (a prefix check). The browser COD flag is inlined. |
+| Launch mode | `index, follow`; no noindex header; canonical and `og:url` = `https://www.laptopshub.pk`; JSON-LD present; no coming-soon. Admin login page: `noindex, nofollow`. |
+| `robots.txt` | `Allow: /`, private paths disallowed, `Sitemap: https://www.laptopshub.pk/sitemap.xml` |
+| `sitemap.xml` | 200 `application/xml`, `https://www.laptopshub.pk/…` URLs |
+| HSTS | `max-age=63072000` |
+| Apex | 308 → `https://www.laptopshub.pk/<path>?<query>` |
+| Origin pinning | forged Origin on contact → 403; admin write with forged `X-Forwarded-Host` → 403 |
+| Pre-live env (no `COD_CHECKOUT_ENABLED`) | `POST /api/checkout/cod` → **403 `checkout_disabled`** |
+| Live env (`COD_CHECKOUT_ENABLED=true`, restart) | `POST {}` → 400 (gate open). Isolated COD integrity suite through the bundle's HTTP API: **31/32**. Covered: forged prices ignored (with and without a storewide 5% campaign), double submits make one order, no oversell, limits, drafts, zones, anonymous RPC/table access denied, shipping quotes for served and unserved addresses, confirmation by token, policy withdrawal stops orders. The 1 "fail" is the contact test's `127.0.0.1` origin being refused by the pinned origin, which is correct; contact from `https://www.laptopshub.pk` → 200 and stored. |
+| Order alerts (`after()`) | 16 HTTP orders → 16 staff alerts delivered immediately, one each, 0 duplicates |
+| Alert recovery | mail API failing → immediate attempt `failed`, retry scheduled. Provider back → one cron run `accepted` (attempt 2); next run `processed: 0`; exactly 1 email |
+| Cron auth | wrong bearer → 401; secret only in the query string → 401 |
+| Keepalive | `touch_keepalive` OK; returns `previous_source=hostinger-notifications-cron:hostinger-cron`, `gap_seconds`; row `last_source`/`ping_count` advance |
+| Staff sign-in (Secure-cookie code) | isolated `admin-mobile-shell` spec **2/2** (sign-in, settings/products/orders, drawer) |
+
+#### A.2 Runtime proof — bundle `93020fb`
+
+**Build:** same procedure as A.1. Output: 2,804 files; zip sha256
+`b3fe5e100e9a835835f53cb7e2e7fcae3e4a06c7f5b629ca507825342fb96a9a`.
+
+| Host | `/`, `/products` (404), `/admin/login`, `/sitemap.xml` |
+|---|---|
+| `www.laptopshub.pk` | no `X-Robots-Tag` (indexable) |
+| a temporary `*.hostingersite.com` name | `X-Robots-Tag: noindex, nofollow` on every path, also with Hostinger's appended `X-Forwarded-Host` |
+| `laptopshub.pk` | 308 → `https://www.laptopshub.pk/x?y=1` (unchanged) |
+
+### Phase B — Infrastructure (status: BLOCKED on the owner)
+
+| Item | Status | Evidence / next |
+|---|---|---|
+| hPanel Resource Usage (CPU, RAM, entry processes, NPROC, I/O, IOPS, faults, inodes, restarts) | **BLOCKED** | hPanel still asks for the owner's sign-in (checked 2026-11-30 in the browser pane). Checklist and thresholds: doc 20. |
+| 29 Nov slowdown cause | **UNKNOWN** | needs the 16:00–17:30 UTC graphs (doc 19). Not guessed. |
+| CRM and easequran.org health | PASS (external probe) | 200 in about 1.1 s after every staging action today |
+| Deploy method (path B, no server build) | PASS | 9 s pipeline; doc 04 §6 |
+| Runtime env change mechanism | **PASS (proven on staging)** | full-replace API; runtime change live in 1–2 s without a rebuild; staging restored exactly (doc 05 §6) |
+| Bad-build recovery | PASS (documented and observed) | failed builds never replace the running version; re-deploy the previous zip in 9 s (doc 14 §4) |
+
+**Capacity verdict: INSUFFICIENT EVIDENCE.** Pages loading on staging do not prove commercial capacity.
+
+### Phase C — Commerce launch preparation (status: READY except owner items)
+
+**Checkout gates** (the evaluator in `src/lib/commerce/checkout-readiness*.ts`):
+
+| # | Gate | Production today (Vercel) | Hostinger production plan |
+|---|---|---|---|
+| 1 | `NEXT_PUBLIC_COD_CHECKOUT_ENABLED` | set (name verified; value not read) | `true` in the build env (preflight enforces) |
+| 2 | `COD_CHECKOUT_ENABLED` | set | absent on the temporary domain, `true` at cut-over (doc 21 §3b) |
+| 3 | `store_settings.cod_checkout.enabled` | `true`, per the last independent read-only check (owner's brief) | unchanged: same database |
+| 4 | Active shipping zones | 1 active (same check) | unchanged |
+| 5 | Mandatory policies published | **PASS, re-verified 2026-11-30**: `/pages/shipping`, `returns`, `warranty`, `privacy`, `terms` all 200, indexable, no pending text | unchanged |
+| 6 | Purchasable catalog | 228 purchasable variants (same check) | unchanged |
+| 7 | Notification transport | `RESEND_API_KEY`, `STORE_FROM_EMAIL`, `STORE_NOTIFY_EMAIL` set | same values (owner enters) |
+| 8 | Active owner/admin | per the walkthrough evidence | unchanged |
+
+- Gates 3, 4, 6 and 8 were **not re-read this session**. Engineering has no production SQL access without the
+  owner's credentials, and does not use the CLI's stored token for ad-hoc SQL.
+- The admin **Checkout readiness** card shows all eight on production. The owner re-checks it at §4 item 7.
+- Shipping fees, COD charges and policies are the owner's approved settings; nothing was changed.
+
+**Production env contract:** doc 05 §6 lists the 10 Vercel variables plus 3 additions. It is enforced by
+`preflight-env.mjs --phase build|prelive|live`.
+
+### Phase D — Owner handoff: §4 (issued 2026-11-30)
+
+### Phase E — Execute migration: NOT STARTED (needs §4)
+
+Order: verify the transfer (doc 07) → production env + bundle (doc 21 §1) → temporary-domain checks → TLS plan
+(doc 13 §2.6) → DNS (owner approval) → COD activation (doc 21 §3b) → schedulers (doc 08 §5) → monitoring (§F).
+
+### Phase F — Business acceptance: NOT STARTED
+
+Walkthrough doc 36 (14 steps, owner) and the first genuine order, doc 37. No order, payment or delivery is ever
+fabricated.
+
+### Phase G — Stabilisation: NOT STARTED
+
+Real scheduled runs over several days: the GitHub keepalive log prints `last_ping_at`/`ping_count`, plus
+`site-health` hourly and hPanel graphs.
+Vercel stays deployable for 14 days (doc 14).
+
+## 2. Launch blocker register
+
+| ID | Sev | Feature | Finding / reproduction | Root cause | Resolution | Evidence | Owner | Status |
+|---|---|---|---|---|---|---|---|---|
+| LB-01 | P0 | Rate limits, order IP hash | Fake `X-Forwarded-For` rotates the key on Hostinger | the proxy appends to XFF; the app trusted the first entry | `client-ip.ts` | unit + header probe | eng | **PASS** (fixed) |
+| LB-02 | P1 | HTTPS | No HSTS on Hostinger | Vercel's edge added it | `next.config.mjs` | unit + runtime | eng | **PASS** |
+| LB-03 | P1 | SEO / admin on apex | Apex served the site instead of redirecting | Vercel's edge did the redirect | middleware 308 | unit + runtime | eng | **PASS** |
+| LB-04 | P1 | SEO | Production-configured temporary domain indexable | launch mode applied on every host | noindex on non-canonical hosts | unit + runtime §A.2 | eng | **PASS** |
+| LB-05 | P0 | Data safety | Temporary domain could take real orders | COD has no origin check (anonymous endpoint) | server flag off until cut-over; preflight `prelive` enforces | runtime 403 | eng | **PASS** |
+| LB-06 | P2 | Auth cookies | No `Secure` flag | library default | `cookie-options.ts` | unit + sign-in spec | eng | **PASS** |
+| LB-07 | P1 | Keepalive | A stopped primary scheduler goes unnoticed | the endpoint reported only its own touch | staleness alarm | unit + dry-run | eng | **PASS** (live after merge) |
+| LB-08 | P1 | Monitoring | No uptime alerting | none existed | `site-health` workflow | live run 10/10, alarm proven | eng | **PASS** (runs after merge) |
+| LB-09 | P0 | Capacity | Account headroom unknown; 29 Nov slowdown unexplained | no hPanel access | owner shares graphs | doc 20 | **owner** | **BLOCKED** |
+| LB-10 | P0 | TLS at cut-over | Browsers hold HSTS for www; a missing certificate is a hard error | HTTP-01 issuance after DNS | pre-issue if hPanel allows, else **NO-GO** (no planned error window) | doc 13 §2.6 | owner + eng | **OPEN** (decided on the day) |
+| LB-11 | P1 | Env changes | Hostinger env save is a full replace (a partial save deletes secrets) | provider API | one complete owner file + preflight before every save | doc 05 §6 | owner | **MITIGATED** (procedure) |
+| LB-12 | P2 | HttpOnly | Auth cookies readable by page JS | the browser sign-in client needs them | accepted; SameSite=Lax + origin check; no third-party admin scripts | doc 11 U6 | — | **ACCEPTED** |
+| LB-13 | P3 | Docs | `touched_at` in docs; Vercel `SITE_URL` "probably unset" | stale notes | corrected (doc 08 §6, doc 21, doc 05) | — | eng | **PASS** |
+| LB-14 | P2 | GitHub schedules | Disabled after 60 days without repository activity | GitHub policy | Hostinger cron is primary; re-enable on GitHub's warning email | doc 08 §6 | owner | **ACCEPTED** (documented) |
+| LB-15 | P0 | Supabase Free | Inactivity pause still possible despite keepalive | provider policy | best-effort keepalive + alarm; a paid plan removes it (owner decision) | doc 08 §6 | owner | **DISCLOSED** |
+
+No unresolved P0 defect exists in the code. The open P0 items (LB-09, LB-10, LB-15) are infrastructure or provider
+decisions.
+
+## 3. Final launch acceptance matrix (40 gates)
+
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | PR #117 reviewed, merged | **PARTIAL** | reviewed, CI green; merge needs owner approval (§4.3) |
+| 2 | Production build green | PASS (Vercel `main`, PR previews) / NOT TESTED (Hostinger production bundle) | CI; §A.1 |
+| 3 | Hostinger capacity acceptable | **BLOCKED** | LB-09 |
+| 4 | Real Hostinger production app deployed | NOT TESTED | needs §4 |
+| 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
+| 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
+| 7 | Full merchant admin works | PARTIAL | isolated suites + walkthrough doc 36 prepared; production on Hostinger NOT TESTED |
+| 8 | Same Supabase project under client ownership | BLOCKED | owner transfers (§4.5) |
+| 9 | Production data intact | NOT TESTED | after transfer (doc 07) |
+| 10 | Auth and permissions intact | PARTIAL | role matrices (isolated); production after transfer |
+| 11 | Storage and product media | PARTIAL | staging images OK (doc 04); bucket copy on transfer day |
+| 12 | COD browser checkout enabled | PASS (Vercel today); Hostinger: in the bundle (§A.1) | — |
+| 13 | COD server API enabled | PASS (Vercel today); Hostinger: procedure proven | doc 21 §3b |
+| 14 | DB COD setting enabled | PASS per the last independent read | §C |
+| 15 | Shipping quotes accurate | PASS (isolated, served/unserved); production NOT RE-TESTED | §A.1 |
+| 16 | Mandatory policies published | **PASS** | 5 pages, 2026-11-30 |
+| 17 | Catalog purchasable | PASS per the last independent read (228) | §C |
+| 18 | Notification email works | PARTIAL | isolated delivery PASS; production test send pending (§4.8) |
+| 19 | Automatic notification retry | PASS (isolated, §A.1); GitHub retry green on Vercel | — |
+| 20 | Automatic Supabase keepalive | PASS on Vercel (34 → 38 → 41 over scheduled runs); Hostinger cron NOT TESTED | doc 08 §6 |
+| 21 | GitHub backup keepalive | PASS | scheduled runs green |
+| 22 | Failure alerts work | PARTIAL | alarms proven by dry-run/exit codes; a real GitHub failure email is not yet observed |
+| 23 | Database backup verified | PARTIAL | procedure rehearsed PASS; real dump on transfer day |
+| 24 | Storage backup verified | NOT TESTED | transfer day |
+| 25 | DNS moved correctly | NOT AUTHORISED | §4.9 |
+| 26 | SSL valid | NOT TESTED (Hostinger) | LB-10 |
+| 27 | Apex → www | PASS (Vercel today; Hostinger bundle runtime) | §A.1 |
+| 28 | Public SEO indexing correct | PASS (Vercel today; bundle runtime) | site-health; §A.1 |
+| 29 | Production sitemap correct | PASS (Vercel today: 279 URLs) | site-health |
+| 30 | No staging content exposed | PASS (bundle runtime) / re-check on production | staging noindex; temporary production name noindex (§A.2) |
+| 31 | CRM unaffected | PASS so far (external probes) | hPanel not seen |
+| 32 | easequran.org unaffected | PASS so far (external probes) | — |
+| 33 | Security regression tests pass | PASS | 70 unit test files; isolated COD 31/32 (the 1 is expected) |
+| 34 | Responsive/browser tests pass | PASS (isolated, earlier runs) / NOT TESTED on Hostinger production | — |
+| 35 | No new major performance regression | NOT TESTED | needs the production domain + hPanel |
+| 36 | Rollback proven | PARTIAL | documented; staging env revert proven; DNS rollback untested by design |
+| 37 | Client owner can administer the store | NOT TESTED (on Hostinger) | doc 36 walkthrough |
+| 38 | Genuine merchant-approved COD order | NOT TESTED | doc 37 |
+| 39 | Client operating instructions | PASS (docs 36, 37, 16, 21, this ledger) | — |
+| 40 | Provider limitations disclosed | PASS | doc 18; LB-14, LB-15 |
+
+**Technical readiness** and **commercial acceptance** are separate: gates 37 and 38 need the owner even after every
+technical gate passes.
+
+## 4. Consolidated owner action package (one list; nothing here is repeated later)
+
+1. **hPanel capacity (LB-09).** Sign in to hPanel in the browser pane (or share screenshots). Resource usage for
+   the account:
+   - CPU, RAM, entry processes, processes, I/O, IOPS, faults, inodes;
+   - the views for 29 Nov 16:00–17:30 UTC and for the last 24 h with staging running.
+
+   Doc 20 has the thresholds.
+2. **Host decision (D-B3, doc 18).** Hostinger shared only if item 1 shows headroom. Otherwise Vercel stays (no
+   purchase needed) or a VPS is bought (your purchase).
+3. **Merge approval for PR #117.** Repository rules don't require it (`main` is unprotected), but earlier
+   instructions do.
+
+   Engineering then merges and checks `main` CI, the Vercel deploy and the read-only production smoke test.
+
+   PR #117 adds the new `site-health` workflow (hourly) and the keepalive staleness alarm to `main`.
+4. **Supabase target organisation.** Confirm the client's organisation exists, you are Owner of both, and its plan
+   (Free keeps the pause rule; paid removes it: your decision). The dashboard's transfer page lists any blockers, for
+   example connected integrations; read them there.
+5. **Transfer day (doc 06 §3.1 checklist):** the fresh dumps + `cms-media` copy, the restore check, then **you
+   transfer** project `xvmmjkrkgznnakcobmww`. Tell engineering "transferred at HH:MM"; doc 07 checks follow.
+6. **Production secrets.** Enter them in hPanel for the new production site, or keep `lh-prod.env` on your machine
+   and run the preflight. Values: Vercel's 10 + `APP_DEPLOY_ENV=production`, `NEXT_PUBLIC_SITE_URL`,
+   `NEXT_TELEMETRY_DISABLED=1`; **no** `COD_CHECKOUT_ENABLED` yet (doc 05 §6, doc 21 §1.2).
+7. **Merchant confirmations.** In Admin → Checkout readiness, confirm the 8 gates are green. Shipping fees, COD
+   charges and policies are yours as already approved; nothing is changed by the migration.
+8. **Notifications test.** In Admin → Settings → Notifications, press "Send test" once on Hostinger before
+   cut-over; it goes to staff only.
+9. **DNS + TLS approval.** Export the full Vercel DNS zone (rollback copy).
+   - Approve changing only the apex and `www` to Hostinger's records.
+   - Cut-over happens only if Hostinger can show a valid certificate for both names (LB-10); otherwise it is NO-GO
+     for that day.
+10. **Live orders.** Your go-ahead to set `COD_CHECKOUT_ENABLED=true` after the domain checks pass (doc 21 §3b),
+    then the supervised first genuine order (doc 37) and the 14-step walkthrough (doc 36).
+11. **Account ownership** (§5): decide which engineer-held accounts move to you.
+
+## 5. Ownership map (who controls what today)
+
+| Service | Today | Evidence | Action |
+|---|---|---|---|
+| Hostinger (web hosting, CRM, staging) | client's account (the CLI session works in it) | `hosting websites` | keep; the staging site is deleted after the decision (D-B7) |
+| Supabase project `xvmmjkrkgznnakcobmww` | engineer organisation `ueulxpdsqoxctaonswwm` | brief | owner transfers to the client's organisation (§4.5) |
+| GitHub repository `mudasarimamofficial/laptops-hub` (public) | engineer account | remote URL | transfer the repository or add the client as admin. The workflows and the `CRON_SECRET` secret move with it; re-check the schedules after a transfer. |
+| Vercel project `prj_yNteTkvgFWqroKMU8NGC8y4p3pT2` | engineer team | env listing | keep 14 days as rollback, then remove or transfer |
+| DNS zone `laptopshub.pk` | **Vercel DNS** (`ns1/ns2.vercel-dns.com`) in the engineer's Vercel account | doc 13 §1 | before removing Vercel: move the zone to the registrar's DNS or Hostinger, re-creating every record (separate, planned change) |
+| Domain registrar (`.pk`) | not visible to engineering | — | owner confirms the registrar account is the client's |
+| Resend (sender domain, API key) | not visible to engineering | — | owner confirms the account owner; rotate the key into the client's account if needed |
+| Search Console | business account (Domain property) | memory note 2026-11-25 | keep the apex TXT |
+| Monitoring | GitHub Actions emails the repository owner | workflows | after a repository transfer, the client receives them |
+| Merchant admin | owner + staff in the same database | — | unchanged |

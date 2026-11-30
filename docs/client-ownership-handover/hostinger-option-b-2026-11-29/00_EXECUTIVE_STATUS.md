@@ -1,4 +1,7 @@
-# 00 — Option B executive status (updated 2026-11-30, continuation pass)
+# 00 — Option B executive status (updated 2026-11-30, final-launch mandate)
+
+> **Current state lives in doc 22 (execution ledger): phases, blocker register, 40-gate matrix, owner package.**
+> Verdict: **NO-GO** until the owner items in doc 22 §4 are done. No code blocker remains.
 
 > **2026-11-30 continuation (readiness): verdict NO-GO for production cut-over; engineering items closed.**
 > - **Hostinger proxy measured on staging** (doc 11 §7). Three real gaps fixed with regression tests:
