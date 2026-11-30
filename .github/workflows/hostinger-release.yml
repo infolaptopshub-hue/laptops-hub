@@ -1,0 +1,145 @@
+name: hostinger-release
+
+# Production release to Hostinger (Option B, path B), independent of any developer workstation. Manual only:
+#   Actions → hostinger-release → Run workflow → ref (default main) → mode.
+#   - build-only: builds the exact Hostinger bundle (AlmaLinux 8 / glibc 2.28) and keeps it as an artifact. No deploy.
+#   - release:    the same, then uploads it through Hostinger's API, starts the archive build (no compile on the
+#                 shared server) and waits until https://www.laptopshub.pk/api/health reports the released commit.
+# Gates: only commits already on main whose `ci` run passed; the `production` environment (add required reviewers in
+# Settings → Environments to make every release need an approval). Hostinger runtime env vars (service key, Resend,
+# cron secret, COD flag) are NOT touched: an archive build keeps them. Runbook: doc 24 §8 / doc 29.
+#
+# Environment `production` needs:
+#   variables: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SITE_URL, SITE_URL,
+#              NEXT_PUBLIC_COD_CHECKOUT_ENABLED (public build-time values only)
+#   secrets:   HOSTINGER_API_TOKEN (hPanel → Account → API), HOSTINGER_USERNAME (hosting account id)
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or branch to release (must already be on main)"
+        required: true
+        default: main
+      mode:
+        description: "build-only (no deploy) or release (deploy to production)"
+        required: true
+        default: build-only
+        type: choice
+        options: [build-only, release]
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: hostinger-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    env:
+      DOMAIN: laptopshub.pk
+      SITE: https://www.laptopshub.pk
+      HOSTINGER_CLI_VERSION: 5.3.0
+      HOSTINGER_CLI_SHA256: 40e6a67183603e79ab9c22697162e2cc6091535393bb2ceba7369b91d1b8d22c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Gate — commit is on main and its CI passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse HEAD)
+          git fetch -q origin main
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
+          ok=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success" --jq '.total_count')
+          [ "${ok:-0}" -ge 1 ] || { echo "::error::no successful ci run for $SHA"; exit 1; }
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "releasing $SHA (ci passed)"
+
+      - name: Build env (public values only)
+        env:
+          V_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          V_ANON: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          V_SITE: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          V_SITE_URL: ${{ vars.SITE_URL }}
+          V_COD: ${{ vars.NEXT_PUBLIC_COD_CHECKOUT_ENABLED }}
+        run: |
+          set -euo pipefail
+          for v in V_SUPABASE_URL V_ANON V_SITE V_SITE_URL V_COD; do [ -n "${!v}" ] || { echo "::error::environment variable for $v is missing"; exit 1; }; done
+          mkdir -p "$RUNNER_TEMP/build"
+          {
+            echo "APP_DEPLOY_ENV=production"
+            echo "SITE_URL=$V_SITE_URL"
+            echo "NEXT_PUBLIC_SITE_URL=$V_SITE"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$V_SUPABASE_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$V_ANON"
+            echo "NEXT_PUBLIC_COD_CHECKOUT_ENABLED=$V_COD"
+            echo "NEXT_TELEMETRY_DISABLED=1"
+          } > "$RUNNER_TEMP/build/public.env"
+          node scripts/hostinger/preflight-env.mjs --phase build "$RUNNER_TEMP/build/public.env"
+
+      - name: Build bundle in AlmaLinux 8 (glibc 2.28, same as Hostinger)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/src" "$RUNNER_TEMP/out"
+          git archive --format=tar "$SHA" | tar -x -C "$RUNNER_TEMP/src"
+          docker run --rm --cpus 2 --memory 6g -e BUILD_COMMIT="$SHA" \
+            -v "$RUNNER_TEMP/src:/src:ro" -v "$RUNNER_TEMP/build/public.env:/env:ro" -v "$RUNNER_TEMP/out:/out" \
+            almalinux:8 bash /src/scripts/hostinger/build-in-el8.sh
+          sha256sum "$RUNNER_TEMP/out/bundle.zip" | tee "$RUNNER_TEMP/out/bundle.zip.sha256"
+          unzip -p "$RUNNER_TEMP/out/bundle.zip" app/RELEASE.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hostinger-bundle-${{ env.SHA }}
+          path: |
+            ${{ runner.temp }}/out/bundle.zip
+            ${{ runner.temp }}/out/bundle.zip.sha256
+          retention-days: 30
+
+      - name: Install Hostinger CLI (pinned, checksum-verified)
+        if: inputs.mode == 'release'
+        run: |
+          set -euo pipefail
+          f="hostinger-${HOSTINGER_CLI_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/hostinger/api-cli/releases/download/v${HOSTINGER_CLI_VERSION}/$f"
+          echo "${HOSTINGER_CLI_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cli" && tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/cli"
+          echo "HOSTINGER_CLI=$(find "$RUNNER_TEMP/cli" -type f -name hostinger | head -1)" >> "$GITHUB_ENV"
+
+      - name: Deploy to Hostinger
+        if: inputs.mode == 'release'
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+          HOSTINGER_USERNAME: ${{ secrets.HOSTINGER_USERNAME }}
+        run: |
+          set -euo pipefail
+          [ -n "$HOSTINGER_API_TOKEN" ] && [ -n "$HOSTINGER_USERNAME" ] || { echo "::error::HOSTINGER_API_TOKEN / HOSTINGER_USERNAME secrets missing"; exit 1; }
+          chmod +x "$HOSTINGER_CLI"
+          node scripts/hostinger/deploy-archive.mjs --domain "$DOMAIN" --username "$HOSTINGER_USERNAME" \
+            --zip "$RUNNER_TEMP/out/bundle.zip" --name "lh-release-${SHA:0:12}.zip"
+
+      - name: Verify the live release
+        if: inputs.mode == 'release'
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 36); do
+            live=$(curl -fsS -m 20 "$SITE/api/health?t=$(date +%s)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).commit||"")}catch{console.log("")}})' || true)
+            if [ "$live" = "$SHA" ]; then
+              code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$SITE/")
+              [ "$code" = 200 ] || { echo "::error::home returned $code after the release"; exit 1; }
+              echo "live commit $live, home 200"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::the site did not report $SHA within 6 minutes (live: ${live:-none}). Roll back: doc 24 §6."
+          exit 1

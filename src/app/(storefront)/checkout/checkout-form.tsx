@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { cartSubtotalPaisa, useCart } from "@/lib/commerce/cart-store";
+import { useCart } from "@/lib/commerce/cart-store";
+import { checkoutItemSummary, type ServerQuoteTotals } from "@/lib/commerce/checkout-summary";
+import { useActiveDiscount } from "@/components/storefront/discount-provider";
 import { clearBuyNowLines, readBuyNowLines } from "@/lib/commerce/buy-now-store";
 import { formatPkr } from "@/lib/money";
 import { PendingBlock } from "@/components/ui/pending-block";
@@ -42,7 +44,7 @@ export function CheckoutForm({ orderingOpen }: { orderingOpen: boolean }) {
     setBuyNowLines(readBuyNowLines());
   }, [buyNowMode]);
   const lines = useMemo(() => (buyNowMode ? buyNowLines : cartLines), [buyNowMode, buyNowLines, cartLines]);
-  const localSubtotal = cartSubtotalPaisa(lines);
+  const campaign = useActiveDiscount();
   const [pending, setPending] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,12 +52,9 @@ export function CheckoutForm({ orderingOpen }: { orderingOpen: boolean }) {
   const [province, setProvince] = useState("");
   const [options, setOptions] = useState<ShipOption[]>([]);
   const [zoneId, setZoneId] = useState<string>("");
-  const [serverQuote, setServerQuote] = useState<{
-    subtotalPaisa: number;
-    shippingPaisa: number;
-    codFeePaisa: number;
-    totalDuePaisa: number;
-  } | null>(null);
+  const [serverQuote, setServerQuote] = useState<ServerQuoteTotals | null>(null);
+  // Discounted from the start (same campaign engine as the server); the server quote replaces it when it answers.
+  const items = checkoutItemSummary(lines, campaign, serverQuote);
 
   const [idempotencyKey] = useState(() => crypto.randomUUID());
 
@@ -308,9 +307,18 @@ export function CheckoutForm({ orderingOpen }: { orderingOpen: boolean }) {
             Order summary
           </p>
           <ul className="mt-3 space-y-1 text-sm">
-            <li>Items: {formatPkr(serverQuote ? serverQuote.subtotalPaisa : localSubtotal)}</li>
-            <li>Delivery: {serverQuote ? (serverQuote.shippingPaisa === 0 ? "Free" : formatPkr(serverQuote.shippingPaisa)) : "—"}</li>
-            <li>COD fee: {serverQuote ? (serverQuote.codFeePaisa === 0 ? "None" : formatPkr(serverQuote.codFeePaisa)) : "—"}</li>
+            {items.savingsPaisa > 0 ? (
+              <>
+                <li>Items at list price: {formatPkr(items.listPaisa)}</li>
+                <li data-testid="checkout-savings">Storewide savings: −{formatPkr(items.savingsPaisa)}</li>
+              </>
+            ) : null}
+            <li data-testid="checkout-items">
+              Items: {formatPkr(items.itemsPaisa)}
+              {items.provisional && lines.length > 0 ? <span className="text-[var(--lh-ink-2)]"> (estimate)</span> : null}
+            </li>
+            <li>Delivery: {serverQuote ? (serverQuote.shippingPaisa === 0 ? "Free" : formatPkr(serverQuote.shippingPaisa)) : "Enter your city and province"}</li>
+            <li>COD fee: {serverQuote ? (serverQuote.codFeePaisa === 0 ? "None" : formatPkr(serverQuote.codFeePaisa)) : "Shown with delivery"}</li>
             <li className="pt-2 font-[family-name:var(--font-display)] text-lg font-bold">
               Cash due: {serverQuote ? formatPkr(serverQuote.totalDuePaisa) : "—"}
             </li>

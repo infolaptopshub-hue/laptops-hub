@@ -9,6 +9,8 @@ import { checkoutPayloadSchema } from "@/lib/validation/checkout";
 import { contentVisibility } from "@/lib/content/pages";
 import { mandatoryPoliciesPublic } from "@/lib/content/links";
 import { mapCheckoutError } from "@/lib/commerce/checkout-errors";
+import { COD_LIMIT_WINDOW_MS, codOrderLimitKeys, codOrderLimits } from "@/lib/commerce/cod-order-limits";
+import { rateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -82,6 +84,22 @@ export async function POST(request: Request) {
 
   const found = clientIpFromHeaders(request.headers);
   const ip = found === "unknown" ? null : found;
+
+  // Abuse limit (valid orders only): per phone, and a generous per-IP cap for shared mobile addresses.
+  const limits = codOrderLimits();
+  const keys = codOrderLimitKeys(phone.normalized, ip);
+  const byPhone = await rateLimit(keys.phone, { limit: limits.perPhone, windowMs: COD_LIMIT_WINDOW_MS });
+  const byIp = keys.ip ? await rateLimit(keys.ip, { limit: limits.perIp, windowMs: COD_LIMIT_WINDOW_MS }) : ({ ok: true } as const);
+  if (!byPhone.ok || !byIp.ok) {
+    const retryAfterSec = Math.max(!byPhone.ok ? byPhone.retryAfterSec : 0, !byIp.ok ? byIp.retryAfterSec : 0);
+    return NextResponse.json(
+      {
+        error: "rate_limited",
+        message: "Too many orders were placed from this phone or connection. Please try again later or contact Laptops HUB.",
+      },
+      { status: 429, headers: { "Retry-After": String(retryAfterSec) } },
+    );
+  }
 
   const rpcPayload = {
     idempotency_key: data.idempotencyKey,
