@@ -8,8 +8,8 @@
 - **Verdict now: NO-GO — NOT SAFE TO LAUNCH.** Engineering is ready. The open gates belong to the owner (§4):
   hPanel capacity evidence, host decision, merge approval, Supabase transfer, production secrets, DNS approval,
   genuine first order.
-- **Code:** PR #117 (draft) on `migration/hostinger-option-b-2026-11-29`, head `3a61278`; all checks green on
-  `93020fb` and earlier heads (the latest push is waiting for its run).
+- **Code:** PR #117 (draft) on `migration/hostinger-option-b-2026-11-29`, head `873c196` + this ledger fix; all checks (quality, Vercel)
+  green on `873c196`.
   - `main` = `e2f07e2`; production is still on Vercel, untouched.
 - **Exact next action (engineering):** nothing safe is left without the owner. Wait for §4 answers, then start
   §1 Phase E in order.
