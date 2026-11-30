@@ -58,6 +58,8 @@ hPanel needs the owner's sign-in. **No further build runs on the Hostinger accou
 
 ## 4. What the owner is asked to do (read-only)
 
+> The full, precise checklist with pass/fail thresholds is now **doc 20**.
+
 1. Sign in to hPanel in the app's browser pane (or your own browser).
 2. Open **Websites → app.laptopshub.pk → Advanced → Resource usage** (or the account-level **Resource usage** page).
 3. Set the range to **Nov 29, 16:00–17:30 UTC** (21:00–22:30 Pakistan time).

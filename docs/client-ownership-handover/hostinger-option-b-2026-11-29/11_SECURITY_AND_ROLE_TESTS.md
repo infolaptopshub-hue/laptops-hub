@@ -98,3 +98,63 @@ sign-in **on Hostinger** is NOT TESTED, because staging is deliberately read-onl
 - To check on staging: one request with a fake `X-Forwarded-For`, then confirm what the app sees (a temporary debug
   log, removed after).
 - Cookie `Secure` flags and the HTTPS redirect on the custom domain.
+
+## 6. Security review of PR #117 (2026-11-30)
+
+**Verdict: PASS after one fix.**
+- Vercel production behaviour is unchanged.
+- Hostinger staging cannot write.
+- Production writes off Vercel need server-owned configuration plus the server key.
+- The normal role checks still apply.
+
+### 6.1 `evaluateMerchantWritePolicy()` (`src/lib/security/merchant-write-guard.ts`)
+
+Order of checks:
+1. missing URL → refuse;
+2. `MERCHANT_MUTATIONS_DISABLED=1` → refuse (**always wins**);
+3. loopback URL with hosted keys → refuse (tunnel);
+4. verified local → allow;
+5. Vercel non-production against production → refuse;
+6. **Vercel production → allow (unchanged)**;
+7. **new:** `selfHostedProduction()` → allow;
+8. `MERCHANT_WRITES_ALLOW_REMOTE` for non-production only;
+9. otherwise refuse.
+
+| Property | How it holds | Test |
+|---|---|---|
+| Vercel production unchanged | step 6 runs before the new step 7. `selfHostedProduction()` returns false whenever `VERCEL=1` or any `VERCEL_ENV` is present. | merchant-write-guard (Vercel preview + marker → refused) |
+| Production Supabase reference | `isProductionSupabase` = the URL contains `xvmmjkrkgznnakcobmww` (`PRODUCTION_SUPABASE_REF`) | existing |
+| Self-hosted production identity | `APP_DEPLOY_ENV === "production"` **and** `SITE_URL` parses as `https:` with host exactly `www.laptopshub.pk` or `laptopshub.pk` (case-insensitive) | 14 cases: staging subdomain, lookalike host, http, CRM host, missing `SITE_URL`, staging marker, disable wins |
+| No request header is trusted | the policy reads only process env, which is server-owned (Hostinger env vars); no `Host`/`X-Forwarded-*` input | by construction |
+| Staging stays read-only | `APP_DEPLOY_ENV=staging` + staging `SITE_URL` → step 9 refuses; `MERCHANT_MUTATIONS_DISABLED=1` refuses earlier; **and** no service-role key, so public write routes cannot even create their client | Hostinger: contact → 503 `preview_read_only` (doc 04 §6.3) |
+| Business authorisation unchanged | the guard only adds a deployment gate; staff routes still require a session and role (`requireStaff…`), and RLS still applies | full suite 305/305 |
+
+### 6.2 `isProductionDeployment()`
+
+Used only by `previewAllContent()`, which shows unapproved V5 templates when `V5_CONTENT_PREVIEW=1`. It is true on
+Vercel production or self-hosted production, so preview content can never show on either production site.
+
+### 6.3 `isCrossSite()` (`src/lib/validation/contact.ts`)
+
+It is used by:
+- the middleware, for every non-GET `/api/admin/*`;
+- contact;
+- reviews;
+- order lookup;
+- the admin account routes.
+
+| Mode | Behaviour |
+|---|---|
+| `APP_DEPLOY_ENV` unset (Vercel, local) | unchanged: the own host is `request.url` plus `X-Forwarded-Host`/`Host`. On Vercel the edge sets `X-Forwarded-Host` itself. |
+| `APP_DEPLOY_ENV` set | "this site" is exactly the `SITE_URL` host; request headers are ignored. A forged `X-Forwarded-Host` gets 403 (unit test, container, and Hostinger staging). |
+| **Fixed in review (`82f087a`)** | `APP_DEPLOY_ENV` set but `SITE_URL` missing used to fall back to trusting the headers (fail-open on misconfiguration). It is now refused. An unparseable `SITE_URL` was already refused. New negative tests (they fail on the old code): missing / unparseable `SITE_URL`, case, another port, suffix lookalike. |
+
+### 6.4 Cases not covered by code (documented, accepted or handled by procedure)
+
+| # | Case | Why it is not a code fix | Handling |
+|---|---|---|---|
+| U1 | A copy of the **full production env**, including the service key, on another Hostinger site would make that site production | The policy trusts server-owned config by design; checking the request `Host` would trust a forgeable header | Production secrets exist only in the production site's env (doc 05 §3). Staging never gets the service key. |
+| U2 | **COD checkout and quote have no origin check** (existing, the same on Vercel) | They are anonymous public endpoints, so CSRF has no victim session | They are gated by the write guard, two COD env flags and `store_settings.cod_checkout`. On a production-configured temporary domain, keep the COD flags off until cut-over (doc 21 §1.4). |
+| U3 | A missing `Origin` header counts as same-site | Browsers send `Origin` on cross-site POSTs; non-browser clients are not a CSRF vector | Existing behaviour, unchanged |
+| U4 | The pinned host refuses an `Origin` on the apex `laptopshub.pk` | Correct only if the apex never serves pages | The apex must stay a permanent redirect to `www` after cut-over (doc 21 §3.1) |
+| U5 | `X-Forwarded-For` behind Hostinger's proxy (rate-limit key) | Unknown until production | doc 21 §3.4 |

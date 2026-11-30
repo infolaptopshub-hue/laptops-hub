@@ -1,5 +1,12 @@
 # Resume here
 
+> **2026-11-30 review pass (Claude Opus 5.5):**
+> - `main` has not built since `220231a` (`--webpack`); production still serves the previous deploy.
+> - Hotfix **PR #118** (one line, the tree equals `efaa0b5`) restores builds.
+> - PR #117 (draft) security review: PASS after fix `82f087a` (origin check fails closed without `SITE_URL`).
+> - Hostinger capacity is **UNVERIFIED** (owner checklist: doc 20).
+> - Production runbook: doc 21.
+>
 > **2026-11-29 23:45 UTC update — Hostinger staging RUNS (Claude Opus 5.5).** Read `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` first.
 > - Full isolated suite on the webpack/WASM build: **305/305**.
 > - Auth specs on the standalone bundle: **39/39**.

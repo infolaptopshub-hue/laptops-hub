@@ -1,4 +1,12 @@
-# 00 — Option B executive status (updated 2026-11-29 23:45 UTC)
+# 00 — Option B executive status (updated 2026-11-30)
+
+> **2026-11-30 review pass:**
+> - **`main` does not build** since `220231a` (`next build --webpack`; CI `quality` and the Vercel production deploy failed; production still serves the previous deploy).
+>   - Hotfix **PR #118**: one line, the tree becomes identical to `efaa0b5`. It is the recommended way to restore builds; merge after CI.
+>   - #117 stays a draft for full review.
+> - **Security review of #117: PASS after one fix** (`82f087a`, origin check fails closed when `SITE_URL` is missing; doc 11 §6).
+> - **Capacity: UNVERIFIED**; owner checklist in doc 20.
+> - **Production runbook:** doc 21.
 
 **Option B:** move the Laptops HUB Next.js app from Vercel to the client's Hostinger Unlimited Web Hosting. It keeps
 the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will transfer personally.
@@ -29,7 +37,10 @@ the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will trans
 | `927debf` | bundle in `./app` so it survives Hostinger's mandatory `npm install`; `MANIFEST.json`; stricter bans |
 | `0fb971a` | no-op `build` script (Hostinger's API requires one) |
 | `db8a5b2` | **storefront fix found on staging:** a failed campaign read no longer empties the mega menu |
-| (this commit) | docs updated with the staging evidence |
+| `4d01681` | docs updated with the staging evidence |
+| `4e40e22` | merge of `origin/main` (`220231a`, build script uses webpack) |
+| `82f087a` | security review fix: origin check fails closed without `SITE_URL` |
+| (this commit) | docs 20 (hPanel checklist), 21 (production runbook), doc 11 §6 (security review) |
 
 **Deployed on staging:** `db8a5b2`. Zip sha256 `810e7a62783098e5478a6ed7e383114f839d4e668c1d505aa1e8c6225df1e314`
 (19,349,262 bytes), tree sha256 `bf4925e3…1130`, Next 16.4.5, built on Node 22.23.5 / linux-x64 / glibc 2.28.
