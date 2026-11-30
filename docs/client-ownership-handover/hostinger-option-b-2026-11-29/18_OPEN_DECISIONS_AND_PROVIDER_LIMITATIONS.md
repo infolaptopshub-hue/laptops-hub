@@ -25,6 +25,6 @@
 | D-B3 | Production host | (a) Hostinger shared (Option B), only if staging and 24 h of graphs pass; (b) stay on Vercel and move to a client-owned Vercel Pro team (doc 34 A, about US$20/month); (c) a Hostinger VPS (doc 38 §5, from PKR 38,388 first year for KVM 2) | decide after D-B2's evidence. If the shared plan shows any contention, (b) is the low-risk choice and the Hostinger plan keeps serving the CRM. |
 | D-B4 | Supabase transfer timing | the owner transfers project `xvmmjkrkgznnakcobmww` (doc 06) | after Hostinger staging is proven (per the mandate); independent of the host decision |
 | D-B5 | DNS location | keep Vercel DNS and change 2 records, or move the nameservers | keep Vercel DNS (doc 13 §2) |
-| D-B6 | Merge draft PR #117 | merge / keep as draft | pushed and open as a **draft**; CI green. Merging changes Vercel's build inputs (config `.mjs`, `@after` files, middleware); the Vercel preview builds it. Owner authorisation required. |
+| D-B6 | Merge draft PR #117 | merge / keep as draft | **DONE 2026-11-30:** merged on the owner's approval (`232e2fa`); `main` CI and the Vercel production deploy succeeded. |
 | D-B7 | Delete the staging website when finished | `hosting websites delete` on the exact staging domain | after the decision |
 | D-B8 | Product images hosted on `cdn.shopify.com` (964 rows) | keep as is / copy into Supabase `cms-media` and rewrite the rows (data change) | images backed up 2026-11-30 (doc 23 §2); owner decides before closing the Shopify store |
