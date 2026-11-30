@@ -25,3 +25,26 @@ export function apexRedirectTarget(
   if (served !== apex) return null;
   return `${site.origin}${input.pathname}${input.search}`;
 }
+
+/**
+ * Self-hosted production only: true when the request reached the app on a host that is neither the canonical `www`
+ * host nor its apex (which redirects) — in practice Hostinger's temporary `*.hostingersite.com` name before and after
+ * cut-over. Such responses get `X-Robots-Tag: noindex, nofollow`, so the temporary name never becomes a duplicate
+ * site in search results. Vercel, staging and local: always false (their own rules apply).
+ */
+export function nonCanonicalProductionHost(
+  input: { host: string | null; forwardedHost: string | null },
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (env.APP_DEPLOY_ENV !== "production" || env.VERCEL) return false;
+  let site: URL;
+  try {
+    site = new URL(env.SITE_URL || "");
+  } catch {
+    return false;
+  }
+  const served = (input.forwardedHost?.split(",").pop() || input.host || "").trim().toLowerCase().replace(/:\d+$/, "");
+  if (!served) return false;
+  const canonical = site.hostname.toLowerCase();
+  return served !== canonical && served !== canonical.replace(/^www\./, "");
+}

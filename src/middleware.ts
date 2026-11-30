@@ -3,7 +3,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { prelaunchDecision } from "@/lib/prelaunch";
 import { siteMode } from "@/lib/site-url";
 import { isCrossSiteAdminWrite } from "@/lib/security/admin-origin";
-import { apexRedirectTarget } from "@/lib/security/canonical-host";
+import { apexRedirectTarget, nonCanonicalProductionHost } from "@/lib/security/canonical-host";
 
 export async function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
@@ -52,8 +52,12 @@ export async function middleware(request: NextRequest) {
   }
 
   // The image optimiser only needs the gate above; skip the session refresh for it.
-  if (pathname === "/_next/image") return NextResponse.next();
-  return updateSession(request);
+  const response = pathname === "/_next/image" ? NextResponse.next() : await updateSession(request);
+  // Self-hosted production reached on a non-canonical host (Hostinger's temporary name): never indexable.
+  if (nonCanonicalProductionHost({ host: request.headers.get("host"), forwardedHost: request.headers.get("x-forwarded-host") })) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
 }
 
 export const config = {

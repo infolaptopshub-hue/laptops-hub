@@ -20,7 +20,7 @@ Never paste them into chat, Git, a ticket or a URL.
 | `NEXT_PUBLIC_SUPABASE_URL` | no (public) | browser + server | set | same value | same value (production project, read-only use) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | no (public, RLS-limited) | browser + server | set | same value | same value. **Role verified as `anon`** before upload. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **SECRET, server only** | admin pages, write APIs, cron | set | same value. Never with a `NEXT_PUBLIC_` prefix. | **NOT SET** (staging has no elevated credential) |
-| `SITE_URL` | no | canonical, sitemap, OG, write-guard | probably unset (Vercel uses `VERCEL_PROJECT_PRODUCTION_URL`) | **`https://www.laptopshub.pk`** (required: the write guard checks it) | `https://jovial-lightcyan-crab-43.hostingersite.com` |
+| `SITE_URL` | no | canonical, sitemap, OG, write-guard | **set** (verified 2026-11-30, `vercel env ls production`) | **`https://www.laptopshub.pk`** (required: the write guard checks it) | `https://jovial-lightcyan-crab-43.hostingersite.com` |
 | `APP_DEPLOY_ENV` | no | write guard, content preview, **origin check** (when set, only the `SITE_URL` host counts as "this site") | not used | **`production`** (new, see §2) | `staging` |
 | `NEXT_OUTPUT` | no | `next.config.mjs` (build time only) | never set | `standalone` **only** when building the off-server artifact (path B, doc 03 §5) | same |
 | `SITE_PRELAUNCH` | no | `next.config.mjs` headers, robots, sitemap | unset (launch) | unset | `1` (noindex everywhere; robots.txt stays crawlable and advertises no sitemap) |
@@ -87,3 +87,31 @@ would make **Hostinger production read-only**:
 - **Rotation:** rotating `CRON_SECRET` means updating the Hostinger variable, the GitHub secret `CRON_SECRET`, and
   any Hostinger cron secret file (doc 08) in one sitting. Rotating Supabase keys is an owner decision; it is **not**
   part of this migration.
+
+## 6. Verified 2026-11-30: Vercel production variables and the Hostinger env mechanism
+
+**Vercel production has exactly these 10 variables** (`vercel env ls production`, names only):
+`COD_CHECKOUT_ENABLED`, `CRON_SECRET`, `NEXT_PUBLIC_COD_CHECKOUT_ENABLED`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`NEXT_PUBLIC_SUPABASE_URL`, `RESEND_API_KEY`, `SITE_URL`, `STORE_FROM_EMAIL`, `STORE_NOTIFY_EMAIL`,
+`SUPABASE_SERVICE_ROLE_KEY`.
+- `NEXT_PUBLIC_SITE_URL` and `NOTIFY_CUSTOMER_EMAIL` are **not** set on Vercel. Customer confirmation emails are
+  controlled by the merchant in **Settings → Notifications** (stored in the database); the env variable is only the
+  fallback when no setting is stored. Hostinger therefore needs no `NOTIFY_CUSTOMER_EMAIL`.
+- Hostinger production = those 10 values, plus `APP_DEPLOY_ENV=production`, `NEXT_PUBLIC_SITE_URL=https://www.laptopshub.pk`,
+  `NEXT_TELEMETRY_DISABLED=1`. Before cut-over, `COD_CHECKOUT_ENABLED` is left out (§7).
+
+**Hostinger's env API is a FULL REPLACE** (`hosting nodejs replace-environment-variables`, also what hPanel saves):
+- any variable missing from the request is **deleted**; an empty list deletes all of them;
+- the list command returns masked values (`********`), so values can never be copied back from Hostinger;
+- the save restarts the Node process. Runtime variables apply at once; `NEXT_PUBLIC_*` need a new bundle.
+
+**Proven on staging 2026-11-30:** a runtime variable was added through the API and the change was live in 1 s with
+no rebuild (`/api/cron/keepalive` 503 → 401), then removed again (→ 503 in 2 s). Home stayed 200 throughout. Staging's
+8 variables were restored exactly; it stayed noindex; the CRM and easequran.org answered 200.
+
+**Therefore, for production:**
+1. Keep the complete production env as ONE file on the owner's machine (never in Git), e.g. `lh-prod.env`.
+2. Check it before every save: `node scripts/hostinger/preflight-env.mjs --phase prelive lh-prod.env` (before
+   cut-over) or `--phase live` (after). It prints names and verdicts only.
+3. Save the whole file each time (hPanel → Node.js → Environment variables, or the API with the full list). Never
+   save a partial list.

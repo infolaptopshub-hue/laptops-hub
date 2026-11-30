@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { apexRedirectTarget } from "../../src/lib/security/canonical-host";
+import { apexRedirectTarget, nonCanonicalProductionHost } from "../../src/lib/security/canonical-host";
 
 const PROD = { APP_DEPLOY_ENV: "production", SITE_URL: "https://www.laptopshub.pk" };
 const req = (host: string | null, forwardedHost: string | null = null, pathname = "/collections/laptops", search = "?page=2") => ({ host, forwardedHost, pathname, search });
@@ -24,5 +24,18 @@ assert.equal(apexRedirectTarget(req("laptopshub.pk"), { APP_DEPLOY_ENV: "product
 assert.equal(apexRedirectTarget(req("laptopshub.pk"), { APP_DEPLOY_ENV: "production", SITE_URL: "http://www.laptopshub.pk" }), null);
 assert.equal(apexRedirectTarget(req("laptopshub.pk"), { APP_DEPLOY_ENV: "production", SITE_URL: "https://laptopshub.pk" }), null);
 assert.equal(apexRedirectTarget(req("laptopshub.pk"), { APP_DEPLOY_ENV: "production", SITE_URL: "not a url" }), null);
+
+// Temporary Hostinger name on a production-configured site: noindex. Canonical www (and the redirecting apex): not.
+const nc = (host: string | null, forwardedHost: string | null = null, env: Record<string, string> = PROD) => nonCanonicalProductionHost({ host, forwardedHost }, env);
+assert.equal(nc("lh-prod-temp.hostingersite.com"), true);
+assert.equal(nc("127.0.0.1:3000", "evil.example, lh-prod-temp.hostingersite.com"), true);
+assert.equal(nc("www.laptopshub.pk"), false);
+assert.equal(nc("WWW.LaptopsHub.pk:443"), false);
+assert.equal(nc("127.0.0.1:3000", "x, www.laptopshub.pk"), false);
+assert.equal(nc("laptopshub.pk"), false);
+assert.equal(nc(null), false);
+assert.equal(nc("lh-prod-temp.hostingersite.com", null, { ...PROD, VERCEL: "1" }), false);
+assert.equal(nc("jovial-lightcyan-crab-43.hostingersite.com", null, { APP_DEPLOY_ENV: "staging", SITE_URL: "https://jovial-lightcyan-crab-43.hostingersite.com" }), false);
+assert.equal(nc("x.hostingersite.com", null, {}), false);
 
 console.log("canonical-host: ok");
