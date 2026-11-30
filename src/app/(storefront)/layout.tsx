@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       // V5 approved hero copy.
       "Laptops from Dell, HP, Lenovo and more, with the processor, memory, storage and display listed on every page. Filter by spec, then compare up to four side by side.",
-    // Pre-launch: noindex but followable, matching the X-Robots-Tag header (next.config.ts).
+    // Pre-launch: noindex but followable, matching the X-Robots-Tag header (next.config.mjs).
     robots: isPrelaunch() ? { index: false, follow: true } : { index: true, follow: true },
     // Social/share defaults for every storefront page; pages with their own openGraph (product, homepage) replace it.
     // og:site_name is one of the signals Google's site-name system reads.
@@ -75,7 +75,8 @@ async function loadChrome(vis: Visibility, navConfig: NavigationConfig): Promise
     vis,
   );
   try {
-    const [P, campaign] = await Promise.all([getV5Catalog(), getActiveAutomaticDiscount()]);
+    // A failed campaign read must not drop the whole mega menu (it would fall into the catch below): no campaign then.
+    const [P, campaign] = await Promise.all([getV5Catalog(), getActiveAutomaticDiscount().catch(() => null)]);
     const p = P.find((x) => x.comp && x.cat !== "tablet" && x.avail);
     const priced = p ? priceWithCampaign(p.pricePaisa, campaign) : null;
     return {

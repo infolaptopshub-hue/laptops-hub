@@ -4,26 +4,26 @@ import { publicWriteBlockedResponse } from "@/lib/security/public-write-guard";
 import { processOutbox, RETRIES_STOPPED } from "@/lib/notify/outbox";
 import { createServiceClient } from "@/lib/supabase/server";
 import { runNotificationsCron, type KeepaliveResult } from "@/lib/cron/notifications-run";
+import { notificationsKeepaliveLabel } from "@/lib/cron/keepalive-label";
+import { runKeepalive } from "@/lib/cron/keepalive-run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function touchKeepaliveIndependent(): Promise<KeepaliveResult> {
-  const sb = createServiceClient();
-  try {
-    const { data: touched, error: touchErr } = await sb.rpc("touch_keepalive", {
-      p_source: "vercel-notifications-cron",
-    });
-    if (!touchErr && touched) {
-      return { ok: true, mode: "touch_keepalive", ...(touched as object) };
-    }
-    const { error: readErr } = await sb.from("store_settings").select("key").limit(1);
-    return readErr
-      ? { ok: false, error: readErr.message, mode: "store_settings_read" }
-      : { ok: true, mode: "store_settings_read", error: touchErr?.message };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "keepalive_threw" };
-  }
+async function touchKeepaliveIndependent(label: string): Promise<KeepaliveResult> {
+  let sb: ReturnType<typeof createServiceClient> | null = null;
+  const client = () => (sb ??= createServiceClient());
+  const r = await runKeepalive({
+    readPrevious: async () =>
+      (await client().from("system_keepalive").select("last_ping_at, last_source, ping_count").eq("id", 1).maybeSingle()).data,
+    touch: async () => {
+      const { data, error } = await client().rpc("touch_keepalive", { p_source: label });
+      return { data, error };
+    },
+    fallbackRead: async () => ({ error: (await client().from("store_settings").select("key").limit(1)).error }),
+  });
+  // Only a verified heartbeat write is ok; a read-only fallback is reported as a failure (never a false green).
+  return { ok: r.ok, mode: r.mode, outcome: r.outcome, ping_count: r.ping_count ?? undefined, error: r.error ?? undefined };
 }
 
 /**
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   }
 
   const { status, body } = await runNotificationsCron({
-    touchKeepalive: touchKeepaliveIndependent,
+    touchKeepalive: () => touchKeepaliveIndependent(notificationsKeepaliveLabel(request.url)),
     processOutbox: () => processOutbox({ limit: 25 }),
     countNeedsAttention: async () => {
       const sb = createServiceClient();

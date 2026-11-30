@@ -23,6 +23,30 @@ export type MerchantWritePolicy = {
   problems: string[];
 };
 
+/** Canonical production hostnames. A self-hosted deployment may write to Production only when it serves one. */
+export const PRODUCTION_SITE_HOSTS = ["www.laptopshub.pk", "laptopshub.pk"] as const;
+
+/**
+ * True only for the self-hosted production deployment: not on Vercel, `APP_DEPLOY_ENV=production`, and `SITE_URL`
+ * is https on a canonical production hostname. Every other combination (staging subdomain, missing SITE_URL,
+ * http, a Vercel build) is false.
+ */
+export function selfHostedProduction(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.VERCEL === "1" || env.VERCEL_ENV) return false;
+  if (env.APP_DEPLOY_ENV !== "production") return false;
+  try {
+    const u = new URL(env.SITE_URL || "");
+    return u.protocol === "https:" && (PRODUCTION_SITE_HOSTS as readonly string[]).includes(u.host.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/** Production deployment on either host (Vercel production or the self-hosted production site). */
+export function isProductionDeployment(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.VERCEL_ENV === "production" || selfHostedProduction(env);
+}
+
 function supabaseHost(url: string): string {
   try {
     return new URL(url).host;
@@ -166,6 +190,18 @@ export function evaluateMerchantWritePolicy(
       ...base,
       allowed: true,
       reason: "vercel_production",
+      problems: [],
+    };
+  }
+
+  // Option B (2026-11-29): self-hosted production (Hostinger Node.js). Off Vercel there is no VERCEL_ENV, so the
+  // production deployment must say so explicitly AND serve the canonical production hostname. A staging site on a
+  // temporary subdomain can therefore never write to Production, even if APP_DEPLOY_ENV is copied by mistake.
+  if (isProductionSupabase && selfHostedProduction(env)) {
+    return {
+      ...base,
+      allowed: true,
+      reason: "self_hosted_production",
       problems: [],
     };
   }

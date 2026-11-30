@@ -1,5 +1,7 @@
 # Lightweight Supabase Free-plan activity pings (supplemental to Vercel notification cron).
-# Calls /api/cron/keepalive with CRON_SECRET. Does NOT guarantee the project never pauses.
+# Calls /api/cron/keepalive with CRON_SECRET. Green only for a verified heartbeat write (outcome=touched, counter
+# advanced); a read-only fallback, 401, 503 or a stale gap fails the run. Verdict logic: scripts/monitor/cron-verdict.mjs.
+# Does NOT guarantee the project never pauses.
 # See docs/SUPABASE_FREE_RESILIENCE_2026-11-23.md.
 name: supabase-keepalive
 
@@ -9,7 +11,8 @@ on:
     - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: supabase-keepalive
@@ -20,18 +23,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/monitor
+          persist-credentials: false
       - name: Touch Supabase via keepalive endpoint
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          MONITOR_DISABLED: ${{ vars.KEEPALIVE_MONITOR_DISABLED || 'false' }}
           ENDPOINT: ${{ vars.KEEPALIVE_CRON_URL || 'https://www.laptopshub.pk/api/cron/keepalive?source=github' }}
+          # Staleness alarm: hours allowed since the PREVIOUS touch by any scheduler. 26 h while GitHub/Vercel are the
+          # only schedulers; set the repository variable to 2 once the Hostinger 30-minute cron is live (doc 08 §6).
+          MAX_GAP_HOURS: ${{ vars.KEEPALIVE_MAX_GAP_HOURS || '26' }}
         run: |
-          if [ -z "$CRON_SECRET" ]; then
-            echo "::error::CRON_SECRET repository secret is not set. Keepalive cannot run. Configure the secret to match Vercel Production CRON_SECRET."
-            exit 1
+          code=000
+          if [ -n "$CRON_SECRET" ] && [ "$MONITOR_DISABLED" != "true" ]; then
+            code=$(curl -sS -o body.json -w '%{http_code}' --max-time 45 -H "Authorization: Bearer $CRON_SECRET" "$ENDPOINT") || true
           fi
-          code=$(curl -sS -o body.json -w '%{http_code}' --max-time 45 -H "Authorization: Bearer $CRON_SECRET" "$ENDPOINT") || true
-          code=${code:-000}
-          echo "HTTP $code"
-          cat body.json || true
-          [ "$code" = "200" ] || { echo "::error::keepalive returned HTTP $code"; exit 1; }
-          node -e 'const j=require("./body.json"); if(!j.ok){console.error(j); process.exit(1)}; if(!j.mode){console.error("missing mode"); process.exit(1)}; console.log("ok mode="+j.mode+" ping_count="+(j.ping_count||"n/a"))'
+          CRON_SECRET_PRESENT=$([ -n "$CRON_SECRET" ] && echo 1 || echo 0)             node scripts/monitor/cron-verdict.mjs keepalive body.json "${code:-000}"

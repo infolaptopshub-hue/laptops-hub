@@ -1,3 +1,4 @@
+import { serverAuthCookieOptions } from "@/lib/supabase/cookie-options";
 import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
   // The session cookies must travel on the redirect response itself, so collect them here.
   const pending: { name: string; value: string; options: Parameters<NextResponse["cookies"]["set"]>[2] }[] = [];
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookieOptions: serverAuthCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (cookies) => {

@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { after, NextResponse } from "next/server";
 import { publicWriteBlockedResponse } from "@/lib/security/public-write-guard";
+import { clientIpFromHeaders } from "@/lib/security/client-ip";
 import { processOutbox } from "@/lib/notify/outbox";
 import { createServiceClient } from "@/lib/supabase/server";
 import { normalizePakistanMobile } from "@/lib/phone";
@@ -79,9 +80,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip");
+  const found = clientIpFromHeaders(request.headers);
+  const ip = found === "unknown" ? null : found;
 
   const rpcPayload = {
     idempotency_key: data.idempotencyKey,

@@ -1,5 +1,9 @@
 # 33 — Current status: three verdicts (2026-11-28)
 
+> **2026-11-30:** the Hostinger Option B migration status is in
+> `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md`. It is conditional; production is still on Vercel, and the
+> verdicts below are unchanged.
+
 **This is the single current-status document.** Older status files are dated records:
 - `00`, `23`, `31` and `32` carry a banner pointing here;
 - where they disagree with this file, this file is correct.

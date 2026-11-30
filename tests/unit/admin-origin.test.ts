@@ -28,4 +28,34 @@ assert.equal(isCrossSiteAdminWrite({ ...base, method: "HEAD", origin: "https://e
 assert.equal(isCrossSiteAdminWrite({ ...base, pathname: "/api/contact", method: "POST", origin: "https://evil.example" }), false);
 assert.equal(isCrossSiteAdminWrite({ ...base, pathname: "/api/administrator", method: "POST", origin: "https://evil.example" }), false);
 
+// Option B: a self-hosted deployment pins "this site" to SITE_URL; forged Host / X-Forwarded-Host are ignored.
+{
+  process.env.APP_DEPLOY_ENV = "production";
+  process.env.SITE_URL = "https://www.laptopshub.pk";
+  const w = { method: "POST", pathname: "/api/admin/products/bulk", url: "http://127.0.0.1:3000/api/admin/products/bulk" };
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk", host: "127.0.0.1:3000" }), false, "own origin behind a proxy");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://evil.example", host: "evil.example" }), true, "forged X-Forwarded-Host");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "http://127.0.0.1:3000", host: "127.0.0.1:3000" }), true, "internal origin is not the site");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://laptopshub.pk", host: "laptopshub.pk" }), true, "apex is not the pinned host");
+  process.env.APP_DEPLOY_ENV = "staging";
+  process.env.SITE_URL = "https://jovial-lightcyan-crab-43.hostingersite.com";
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://jovial-lightcyan-crab-43.hostingersite.com", host: "x" }), false, "staging own origin");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk", host: "www.laptopshub.pk" }), true, "production origin on staging");
+  // Misconfiguration fails closed: the marker without a usable SITE_URL never falls back to trusting the headers.
+  delete process.env.SITE_URL;
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://evil.example", host: "evil.example" }), true, "marker without SITE_URL: forged host refused");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk", host: "www.laptopshub.pk" }), true, "marker without SITE_URL: everything refused");
+  process.env.SITE_URL = "not a url";
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://evil.example", host: "evil.example" }), true, "unparseable SITE_URL refused");
+  process.env.APP_DEPLOY_ENV = "production";
+  process.env.SITE_URL = "https://WWW.LaptopsHub.pk";
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk", host: "x" }), false, "host compare is case-insensitive");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk:8443", host: "x" }), true, "other port is another origin");
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://www.laptopshub.pk.evil.example", host: "x" }), true, "suffix lookalike refused");
+  delete process.env.APP_DEPLOY_ENV;
+  delete process.env.SITE_URL;
+  // Without the marker (Vercel, local): unchanged.
+  assert.equal(isCrossSiteAdminWrite({ ...w, origin: "https://evil.example", host: "evil.example" }), false, "legacy: request host trusted");
+}
+
 console.log("admin-origin: ok");

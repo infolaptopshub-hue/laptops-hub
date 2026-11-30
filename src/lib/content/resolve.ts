@@ -1,6 +1,7 @@
 import { sanitizeCmsHtml } from "@/lib/security/sanitize-html";
 import { cleanTags } from "@/lib/content/blog";
 import type { V5Block, V5Page } from "@/lib/content/types";
+import { isProductionDeployment } from "@/lib/security/merchant-write-guard";
 
 /** Pure publication rules for content pages (see src/lib/content/pages.ts). */
 export type ContentMode = "cms" | "template" | "gated";
@@ -86,7 +87,7 @@ export function articleSeoFromRow(row: ContentRow | undefined): ArticleSeo | und
 }
 
 export function previewAllContent() {
-  return process.env.V5_CONTENT_PREVIEW === "1" && process.env.VERCEL_ENV !== "production";
+  return process.env.V5_CONTENT_PREVIEW === "1" && !isProductionDeployment();
 }
 
 /** Template sections still waiting for owner facts: "being finalised" blocks or unanswered FAQ items. */

@@ -1,6 +1,6 @@
 import type { OutboxRunResult } from "@/lib/notify/outbox";
 
-export type KeepaliveResult = { ok: boolean; mode?: string; error?: string; ping_count?: number };
+export type KeepaliveResult = { ok: boolean; mode?: string; outcome?: string; error?: string; ping_count?: number };
 
 /**
  * Runs daily cron work with keepalive independent of outbox success.
@@ -18,7 +18,12 @@ export async function runNotificationsCron(deps: {
     outboxError: string | null;
   };
 }> {
-  const keepalive = await deps.touchKeepalive();
+  let keepalive: KeepaliveResult;
+  try {
+    keepalive = await deps.touchKeepalive();
+  } catch (e) {
+    keepalive = { ok: false, error: e instanceof Error ? e.message : "keepalive_threw" };
+  }
   let result: OutboxRunResult = { configured: false, processed: 0, accepted: 0, failed: 0, lost: 0 };
   let needsAttention: number | null = null;
   let outboxError: string | null = null;
@@ -29,7 +34,8 @@ export async function runNotificationsCron(deps: {
     outboxError = e instanceof Error ? e.message : "outbox_failed";
   }
   return {
-    status: outboxError ? 207 : 200,
+    // 207 = partial: the run answered but outbox processing or the heartbeat failed. Monitors treat it as a failure.
+    status: outboxError || !keepalive.ok ? 207 : 200,
     body: { ...result, needsAttention, keepalive, outboxError },
   };
 }

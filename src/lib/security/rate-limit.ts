@@ -1,15 +1,13 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { publicWritesAllowed } from "./public-write-guard";
+import { clientIpFromHeaders } from "./client-ip";
 
 /** In-memory fallback when DB rate limit is unavailable (dev / cold start). */
 const memory = new Map<string, { timestamps: number[] }>();
 
+/** Visitor IP for rate-limit keys; proxy-aware on self-hosted deployments (see client-ip.ts). */
 export function clientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
+  return clientIpFromHeaders(request.headers);
 }
 
 /**

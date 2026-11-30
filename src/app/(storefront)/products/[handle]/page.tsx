@@ -13,7 +13,7 @@ export const revalidate = 60;
 type Props = { params: Promise<{ handle: string }> };
 
 /** Public products only: drafts and archived listings are never in the catalog, so they 404. */
-export async function load(handle: string) {
+async function load(handle: string) {
   const P = await getV5Catalog();
   const p = P.find((x) => x.h === handle);
   return p ? { P, p } : null;

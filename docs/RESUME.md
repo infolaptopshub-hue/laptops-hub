@@ -1,5 +1,46 @@
 # Resume here
 
+> **2026-11-30 final-launch mandate (Claude Opus 5.5): the authoritative record is
+> `docs/client-ownership-handover/hostinger-option-b-2026-11-29/22_FINAL_LAUNCH_EXECUTION_LEDGER.md`.** Start at its §0. Supabase transfer readiness + verified backup: doc 23 (2026-11-30).
+> - Verdict **C — RELEASE BLOCKED (owner-dependent)**: engineering done (PR #117 draft, head `fb75826` + docs, CI green;
+>   review findings A+B fixed); fresh production backup restore-verified (doc 23); waiting on the owner package (ledger §4).
+> - Proven on a production-flagged off-server bundle: launch mode, apex 308, HSTS, COD gate off→on by runtime env,
+>   COD integrity 31/32 (1 expected), immediate + recovered order alerts, Secure-cookie sign-in.
+> - Hostinger env API is a FULL replace (doc 05 §6). Never save a partial env.
+>
+> **2026-11-30 continuation (Claude Opus 5.5), PR #117 (draft):** read `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md`.
+> - Hostinger proxy measured on staging; fixed with tests: XFF rate-limit spoofing (`client-ip.ts`), HSTS, apex → www (`canonical-host.ts`). Doc 11 §7.
+> - Backup restore rehearsed PASS (doc 06 §3.1). Cron retire-Vercel-last order (doc 08 §5). DNS snapshot + SSL/HSTS cut-over risk (doc 13 §2.6).
+> - #118 merged (`main` builds again). Capacity still INSUFFICIENT EVIDENCE (owner hPanel, doc 20). Production cut-over: **NO-GO**.
+>
+> **2026-11-30 review pass (Claude Opus 5.5):**
+> - `main` has not built since `220231a` (`--webpack`); production still serves the previous deploy.
+> - Hotfix **PR #118** (one line, the tree equals `efaa0b5`) restores builds. **Merged 2026-11-30 (`e2f07e2`).**
+> - PR #117 (draft) security review: PASS after fix `82f087a` (origin check fails closed without `SITE_URL`).
+> - Hostinger capacity is **UNVERIFIED** (owner checklist: doc 20).
+> - Production runbook: doc 21.
+>
+> **2026-11-29 23:45 UTC update — Hostinger staging RUNS (Claude Opus 5.5).** Read `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` first.
+> - Full isolated suite on the webpack/WASM build: **305/305**.
+> - Auth specs on the standalone bundle: **39/39**.
+> - Deployed by path B (prebuilt zip → `files generate-upload-url` → `nodejs start-build --app-type other --entry-file server.js`): 9 s pipeline, no compile on the server.
+> - Staging `db8a5b2` verified in a browser and by HTTP checks.
+> - Fixed a mega-menu fragility found on staging.
+> - CRM and easequran.org unaffected (181 samples, 0 failures).
+> - Still **CONDITIONAL (B)**: hPanel graphs (owner sign-in) and owner decision D-B3 outstanding.
+> - Do **not** use `hostinger up` for the standalone bundle: it drops `node_modules`.
+>
+> **2026-11-30: Hostinger Option B migration (Claude Opus 5.5). Read first:** `docs/client-ownership-handover/hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md` (docs 00–19).
+> - **Verdict: CONDITIONAL (class B).** The app builds and runs on Hostinger's platform (glibc 2.28) after 6 fixes, proven off-server in an AlmaLinux 8 container. It has **not** yet run on Hostinger itself.
+> - **Two Hostinger staging builds failed on 2026-11-29** (before the fixes). Both shared sites (CRM, easequran.org) were then slow or unreachable 16:33–17:11 UTC. **Cause unknown** until the owner shares hPanel → Resource usage (doc 19). **No Hostinger build until then.**
+> - Branch `migration/hostinger-option-b-2026-11-29` (worktree `D:\lh-hostinger-option-b`), **local, not pushed**:
+>   - write identity `APP_DEPLOY_ENV`;
+>   - webpack/WASM build fixes (`@after` explicit pages, `next.config.mjs`, `build:hostinger`);
+>   - origin check pinned to `SITE_URL`;
+>   - opt-in standalone output plus `scripts/hostinger/package-standalone.mjs`.
+> - Staging site `jovial-lightcyan-crab-43.hostingersite.com`: read-only env, **no app running**.
+> - Nothing transferred, no DNS change, production untouched.
+
 > **2026-11-28: post-release performance, operational readiness and handover (Claude Opus 5.5). Read first:** `docs/client-ownership-handover/33_CURRENT_STATUS_2026-11-28.md`. It has three verdicts:
 > - engineering: PASS with limits;
 > - merchant acceptance: not done;
