@@ -177,3 +177,12 @@ shared site answered 200 throughout). No production site was involved.
 | `Strict-Transport-Security` | **Not added** by Hostinger (Vercel adds `max-age=63072000`) | Production would lose HSTS on migration | **FIXED** (`next.config.mjs`): sent when `APP_DEPLOY_ENV=production` and not on Vercel; same value, no `includeSubDomains` (CRM untouched). Evaluated at **build** time in standalone output: the production build must set `APP_DEPLOY_ENV=production` (doc 21). Test `tests/unit/security-headers-config.test.ts`. |
 | Apex → `www` | Not done by Hostinger (Vercel's edge did it) | The apex would serve a duplicate site, with admin writes refused there (U4) | **FIXED** (`src/lib/security/canonical-host.ts` in middleware): 308 to `SITE_URL` with path and query, only when `APP_DEPLOY_ENV=production`, not on Vercel; target never taken from a header. Test `tests/unit/canonical-host.test.ts`. |
 | `robots.txt` on `*.hostingersite.com` | Served by Hostinger's CDN, not the app | Temporary domain only; pages still carry `noindex` (headers + meta) | accepted |
+
+**Runtime proof (2026-11-30):** `1e9f80e` was built with `scripts/hostinger/build-in-el8.sh` from a `git archive`.
+- The build env had `APP_DEPLOY_ENV=production` and dummy public values; no secret.
+- Result: 2,804 files, zip sha256 `49359c1d…d1d1`.
+- It ran in a fresh AlmaLinux 8 container with Hostinger's `npm install` step, which reported `up to date`.
+- `/`, `/robots.txt` and `/admin/login` each returned `Strict-Transport-Security: max-age=63072000`.
+
+The apex redirect landed after that build (`cf4dcb4`). It is covered by its unit test, and is re-checked on the next
+bundle and after cut-over (doc 21 §3.1).
