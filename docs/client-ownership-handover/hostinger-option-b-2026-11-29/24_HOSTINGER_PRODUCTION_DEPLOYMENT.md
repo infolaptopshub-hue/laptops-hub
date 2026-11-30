@@ -125,3 +125,30 @@ Hostinger, its outbox step returns `configured:false` before claiming anything.
 | Never | restore an old database over newer genuine orders (doc 14) | — |
 
 Vercel stays deployable and keeps its env for at least 14 days after cut-over.
+
+## 7. Cut-over record (2026-11-30, owner: "Arrived, cut over now")
+
+| Time (UTC) | Step | Result |
+|---|---|---|
+| 13:47 | Pre-flight: Hostinger home 200, apex 308, certificate SAN `laptopshub.pk` + `www` to 2027-01-22; CRM 200; full Vercel DNS zone exported off-repo | PASS |
+| ~13:49 | Vercel DNS: `A www 45.130.228.253` (`rec_59cbe5e9c7cbe8f8e4d83608`) and `A @ 45.130.228.253` (`rec_9f11c0917a5a54c30a738c69`). No other record touched | done |
+| ~13:50 | `ns1`/`ns2.vercel-dns.com`, 1.1.1.1, 8.8.8.8, 9.9.9.9 all answer Hostinger for apex and www | PASS |
+| ~13:50 | Without forced resolution: `https://www` 200, apex 308 → www, `http://` 301 → https, HSTS `max-age=63072000`, `Server: LiteSpeed`, robots/canonical/`index, follow`, sitemap 279 URLs, key pages 200 | PASS |
+| 13:51 | `COD_CHECKOUT_ENABLED=true` added to the runtime file; preflight `--phase live` 16/16; one full env save (13 variables) | PASS |
+| 13:52 | Same bundle (`c6436248…`, commit `3b84263`) redeployed to force a fresh process: build `01a22cba…` completed | PASS |
+| 13:53 | `POST /api/checkout/cod` with an empty body → **400** validation (was 403). Checkout page renders "Place COD order". `POST /api/checkout/quote` → Rs 46,550 items (Rs 2,450 campaign saving), Rs 360 delivery, Rs 50 COD, Rs 46,960 due. **No order submitted** | PASS |
+| 13:54 | GitHub secret `CRON_SECRET` → Hostinger secret; variable `KEEPALIVE_MAX_GAP_HOURS=2`; `supabase-keepalive`, `notification-retry`, `site-health` dispatched | all 3 green |
+| 13:58 | CRM `app.laptopshub.pk` 200 (still `45.130.228.253`, unchanged); easequran.org 200; Hostinger runtime log has no errors | PASS |
+
+Notes:
+- `/blogs` is 404 by design: there is no storefront `/blogs` route; articles live under `/guides`.
+- Before a city and province are entered, the checkout summary shows the list subtotal (Rs 49,000). The server quote
+  replaces it with the discounted figure once the address is complete. This is the existing behaviour and not
+  related to the cut-over.
+- The anonymous COD endpoint has no origin check by design (LB-05); a cross-origin empty POST also gets 400.
+- The Vercel project's own daily cron now would now reach Hostinger with Vercel's old secret and get 401 (expected, not yet observed; harmless).
+  Retire it once the 14-day rollback window ends.
+
+**Rollback (unchanged):** `npx vercel dns rm rec_59cbe5e9c7cbe8f8e4d83608` and `npx vercel dns rm
+rec_9f11c0917a5a54c30a738c69`. The Vercel defaults (ALIAS) serve again within the TTL. Then set the GitHub
+`CRON_SECRET` back to the Vercel value if the Vercel crons are to be monitored again.

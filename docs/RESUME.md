@@ -2,7 +2,8 @@
 
 > **2026-11-30 final-launch mandate (Claude Opus 5.5): the authoritative record is
 > `docs/client-ownership-handover/hostinger-option-b-2026-11-29/22_FINAL_LAUNCH_EXECUTION_LEDGER.md`.** Start at its §0. Supabase transfer readiness + verified backup: doc 23 (2026-11-30).
-> - Verdict **C — RELEASE BLOCKED (owner-dependent)**: engineering done (**PR #117 merged `232e2fa`**, main CI + Vercel deploy green,
+> - **2026-11-30 ~13:49 UTC: DNS CUT OVER TO HOSTINGER — LIVE.** Verdict **B — LIVE AND OPERATIONAL; FINAL MERCHANT SIGN-OFF PENDING** (ledger §0, doc 24 §7). COD open; first genuine order (doc 37) + walkthrough (doc 36) with the owner. Supabase transfer deferred by owner.
+> - (Earlier) Verdict **C — RELEASE BLOCKED (owner-dependent)**: engineering done (**PR #117 merged `232e2fa`**, main CI + Vercel deploy green,
 >   monitors live: keepalive `touched` 43→44); fresh production backup restore-verified (doc 23); waiting on the owner package (ledger §4).
 > - Proven on a production-flagged off-server bundle: launch mode, apex 308, HSTS, COD gate off→on by runtime env,
 >   COD integrity 31/32 (1 expected), immediate + recovered order alerts, Secure-cookie sign-in.
