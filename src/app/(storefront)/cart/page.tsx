@@ -6,6 +6,8 @@ import { useCart, cartSubtotalPaisa } from "@/lib/commerce/cart-store";
 import { fmtPkr } from "@/lib/catalog/v5-model";
 import { checkoutEnabled, lineView } from "@/components/storefront/cart-lines";
 import { useThemeGlobals } from "@/components/storefront/theme-globals-provider";
+import { useActiveDiscount } from "@/components/storefront/discount-provider";
+import { priceWithCampaign } from "@/lib/commerce/pricing";
 
 /** Port of the V5 cart page (`isCart`). Totals are a browser estimate; the server reprices at checkout. */
 export default function CartPage() {
@@ -14,6 +16,11 @@ export default function CartPage() {
   const update = useCart((s) => s.update);
   const remove = useCart((s) => s.remove);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
+  // Same automatic campaign as the PDP, the cart drawer and the server quote (the server reprices at checkout).
+  const campaign = useActiveDiscount();
+  const unit = (listPaisa: number) => priceWithCampaign(listPaisa, campaign).sellingPaisa;
+  const sellingSubtotal = lines.reduce((n, l) => n + unit(l.unitPricePaisa) * l.quantity, 0);
+  const savings = Math.max(0, cartSubtotalPaisa(lines) - sellingSubtotal);
   const step = { width: 44, height: "100%", border: 0, background: "transparent", fontSize: 18, cursor: "pointer", color: "var(--lh-ink)" } as const;
   const row = { display: "flex", justifyContent: "space-between", fontSize: 15 } as const;
 
@@ -44,7 +51,7 @@ export default function CartPage() {
                         <span style={{ fontSize: 13, color: "var(--lh-ink-2)" }}>{v.config}</span>
                         <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--lh-ink-2)", marginTop: 2 }}>{v.sku}</span>
                       </Link>
-                      <span style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700 }}>{fmtPkr(l.unitPricePaisa * l.quantity)}</span>
+                      <span style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700 }}>{fmtPkr(unit(l.unitPricePaisa) * l.quantity)}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                       <div style={{ display: "flex", alignItems: "center", height: 46, border: "1px solid var(--lh-border)", borderRadius: 999 }}>
@@ -58,7 +65,7 @@ export default function CartPage() {
                           +
                         </button>
                       </div>
-                      <span style={{ fontSize: 13, color: "var(--lh-ink-2)" }}>{fmtPkr(l.unitPricePaisa)} each</span>
+                      <span style={{ fontSize: 13, color: "var(--lh-ink-2)" }}>{fmtPkr(unit(l.unitPricePaisa))} each</span>
                       <button type="button" onClick={() => remove(l.variantId)} style={{ marginLeft: "auto", border: 0, background: "transparent", fontSize: 13, fontWeight: 700, color: "var(--lh-error)", cursor: "pointer", padding: "8px 0" }}>
                         Remove
                       </button>
@@ -80,8 +87,14 @@ export default function CartPage() {
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 20, fontWeight: 700, paddingTop: 14, borderTop: "1px solid rgba(255,255,255,.1)" }}>
               <span>Subtotal</span>
-              <span style={{ fontFamily: "var(--font-display)" }}>{fmtPkr(cartSubtotalPaisa(lines))}</span>
+              <span style={{ fontFamily: "var(--font-display)" }} data-testid="cart-subtotal">{fmtPkr(sellingSubtotal)}</span>
             </div>
+            {savings > 0 ? (
+              <div style={row}>
+                <span style={{ color: "var(--lh-on-dark-2)" }}>Storewide savings</span>
+                <span data-testid="cart-savings">−{fmtPkr(savings)}</span>
+              </div>
+            ) : null}
             {checkoutEnabled ? (
               <Link href="/checkout" className="v5-hov-bright" style={{ height: 54, borderRadius: 999, background: "var(--lh-grad-action)", color: "#FFFFFF", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 Checkout

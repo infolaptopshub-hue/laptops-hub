@@ -75,6 +75,18 @@ fs.writeFileSync(
   ].join("\n"),
 );
 
+// Release identity served by GET /api/health (the standalone server chdirs into ./app), so a deploy can prove which
+// commit is live. Public information only: the repository and its commits are already public.
+const releaseCommit = (() => {
+  if (process.env.BUILD_COMMIT) return process.env.BUILD_COMMIT;
+  try {
+    return execSync("git rev-parse HEAD", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return null;
+  }
+})();
+fs.writeFileSync(path.join(app, "RELEASE.json"), JSON.stringify({ commit: releaseCommit, packagedAt: new Date().toISOString() }) + "\n");
+
 // Never ship secrets or repo internals: any match anywhere in the bundle aborts.
 const banned = /(^|[\\/])(\.env(\..*)?|.*\.pem|.*\.key|id_rsa.*|\.npmrc|\.git|\.isolated|fixture\.json|.*\.sql|.*\.csv)$/i;
 const found = [];

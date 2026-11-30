@@ -52,6 +52,27 @@ async function shopperSees(browser: Browser, text: string, present: boolean) {
   await ctx.close();
 }
 
+/** Checkout (Buy now line), before any address: the item line must already show the campaign price (labelled estimate). */
+async function checkoutEstimate(browser: Browser): Promise<{ items: string; savings: boolean }> {
+  const ctx = await browser.newContext({ baseURL: ORIGIN, viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  // The same session line the PDP's Buy now writes (list price; the campaign is applied by the page, never stored).
+  await page.addInitScript(
+    ({ variantId, handle, list }) =>
+      sessionStorage.setItem(
+        "lh-buynow-v1",
+        JSON.stringify({ lines: [{ variantId, handle, title: "QA item", unitPricePaisa: list, quantity: 1 }], at: Date.now() }),
+      ),
+    { variantId: PRODUCT.variantId, handle: PRODUCT.handle, list: listPaisa },
+  );
+  await page.goto("/checkout?mode=buy_now");
+  const items = page.getByTestId("checkout-items");
+  await expect(items).toContainText("(estimate)");
+  const out = { items: (await items.innerText()).replace(/\s/g, " "), savings: await page.getByTestId("checkout-savings").isVisible() };
+  await ctx.close();
+  return out;
+}
+
 test.describe.serial("Discount propagation (isolated)", () => {
   test.setTimeout(180_000);
 
@@ -101,6 +122,11 @@ test.describe.serial("Discount propagation (isolated)", () => {
     expect(await quoteSubtotal(browser)).toEqual({ subtotal: selling, savings: listPaisa - selling });
     await shopperSees(browser, BANNER, true);
     await shopperSees(browser, pkr(selling), true);
+    // Checkout shows the discounted items estimate before an address is entered (was the list price).
+    const norm = (s: string) => s.replace(/\s/g, " ");
+    const est = await checkoutEstimate(browser);
+    expect(est.items).toContain(norm(pkr(selling)));
+    expect(est.savings).toBe(true);
 
     // Disable from Admin → everything returns to the list price.
     await page.getByRole("button", { name: "Disable" }).click();
@@ -108,6 +134,9 @@ test.describe.serial("Discount propagation (isolated)", () => {
     expect(await quoteSubtotal(browser)).toEqual({ subtotal: listPaisa, savings: 0 });
     await shopperSees(browser, BANNER, false);
     await shopperSees(browser, pkr(selling), false);
+    const back = await checkoutEstimate(browser);
+    expect(back.items).toContain(norm(pkr(listPaisa)));
+    expect(back.savings).toBe(false);
     await ctx.close();
   });
 });
