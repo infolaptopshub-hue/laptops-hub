@@ -28,8 +28,8 @@ Supabase's current rules for transfers are on its "Transfer project" page. The d
 |---|---|---|---|
 | 1 | The owner is an **Owner** of both the source and the target organisation | owner | not checked by engineering (dashboard only) |
 | 2 | Target org plan decided (Free keeps the 2-project and pause rules; Pro adds daily backups) | owner (doc 34 B) | open decision |
-| 3 | **Fresh logical backup taken and stored off-site** (§3) | owner, or engineering with the owner present | **not yet**: must be on the day |
-| 4 | No migration pending: `supabase migration list --linked` shows 45/45 | engineering | 45 applied, none pending (2026-11-27) |
+| 3 | **Fresh logical backup taken, restore-verified and stored off-site** (§3, §3.1) | owner, or engineering with the owner present | procedure **rehearsed PASS 2026-11-30**; the real backup must be taken **on the day** |
+| 4 | No migration pending: `supabase migration list --linked` shows all applied | engineering | none pending (2026-11-27); production schema = migrations (§3.1 R2, 2026-11-30) |
 | 5 | Freeze window agreed: no admin edits, no theme publish, low-traffic hour | owner | to agree |
 | 6 | The Hostinger cut-over is **not** happening the same day (one change at a time) | both | plan: transfer first, Hostinger later |
 
@@ -53,6 +53,42 @@ Supabase's current rules for transfers are on its "Transfer project" page. The d
 
 **Gate:** no transfer without a dump taken that day and opened once to check it is not empty. If the dump fails,
 **stop** (failed backup gate).
+
+### 3.1 Restore procedure — rehearsed 2026-11-30 (PASS)
+
+The restore was rehearsed **without any customer data leaving the database**:
+
+| Rehearsal | Source | Target | Result |
+|---|---|---|---|
+| R1. Full round trip (roles + schema + data) | the **local** fixture database (same 45 migrations, fake data incl. `auth.users`) | throwaway container, same image as Supabase (`supabase/postgres 17.6.1.139`), with the platform `auth`/`storage`/`supabase_functions` schemas a hosted project already has | **PASS** in 14 s. Row counts identical on all 61 `public` + `auth` tables (1,273 rows). The only difference is `auth.schema_migrations`, which the dump deliberately omits (the hosted Auth service owns it). RLS on 39/39 tables, 52 policies, 34 functions, 13 triggers: identical. |
+| R2. Production schema | `supabase db dump --linked` (schema only, **read-only**, no rows: 0 `INSERT`/`COPY`) | fresh throwaway container | **PASS**. 39 tables, 39 with RLS, 52 policies, 34 functions, equal to the migrations. `touch_keepalive`, `create_cod_order`, `claim_notifications`, `consume_rate_limit` present. |
+
+Both throwaway databases and every dump file were deleted afterwards. No production data was read. The CLI's
+`db dump --linked` uses a temporary login role, so no database password was needed or typed.
+
+**The tested restore command** (Supabase's documented order; into the **same** project only on the owner's written
+instruction — doc 14 — or into a throwaway database to check a backup):
+
+```sh
+psql "$TARGET_DB_URL" --single-transaction -v ON_ERROR_STOP=1   -f lh-roles.sql -f lh-schema.sql -c 'SET session_replication_role = replica' -f lh-data.sql
+```
+
+**What a database dump does NOT contain:**
+- **Storage files.** The `cms-media` bucket (CMS images) is only listed in the database; the files themselves must be
+  copied separately on the day (Dashboard → Storage → download, or
+  `supabase storage cp -r ss:///cms-media ./cms-media --experimental --linked`, read-only).
+- Project settings, Auth provider/SMTP settings, API keys, secrets. They are unchanged by a transfer; record them
+  from the dashboard (names only, no values in chat).
+
+**Transfer-day checklist (owner present):**
+1. `supabase db dump --linked --role-only -f lh-roles.sql`, then the schema and `--data-only` dumps (§3 method B).
+2. Copy the `cms-media` bucket.
+3. **Verify the backup**: restore the three files into a throwaway local Supabase Postgres (the R1 procedure) and
+   compare row counts with the dashboard's Table Editor counts for `orders`, `products`, `product_variants`,
+   `admin_memberships`, `auth.users`. Then delete the throwaway database.
+4. Encrypt the dump files and the bucket copy; store them on the owner's storage. Record the sizes, the time and the
+   sha256 of each file in the transfer note.
+5. Only then: transfer (§5).
 
 ## 4. What not to do
 

@@ -31,7 +31,7 @@ If P3 fails, or D-B3 is not "Hostinger shared", stop here: production stays on V
 | 1.4 | Deploy to the temporary domain (a pipeline of about 9 s).<br>**On the temporary domain:**<br>- Origin-checked writes are refused, because the origin is pinned to `SITE_URL`: admin APIs, contact, reviews, order lookup.<br>- **COD checkout and quotes have no origin check.** This is existing behaviour, the same on Vercel: they are anonymous public endpoints.<br>- So with production env, the temporary domain could take **real** COD orders.<br>**Rule:** leave `COD_CHECKOUT_ENABLED` and `NEXT_PUBLIC_COD_CHECKOUT_ENABLED` **unset** in the first production build and env. Set them, and rebuild (the public flag is baked in), only at cut-over step 3.5. | READY | doc 04 §6, doc 11 §6 |
 | 1.5 | Verify published-content parity on the temporary domain: homepage sections, navigation, SEO defaults, reviews, contact links. Compare with Vercel production. Staging could not show these: no server key (doc 04 §6.5). | NOT TESTED | doc 10 |
 | 1.6 | Supabase Auth: confirm the Site URL and redirect allow-list still hold `https://www.laptopshub.pk/**`. The domain does not change, so no edit is expected. | NOT TESTED (read-only check) | doc 07 |
-| 1.7 | Take a backup (logical dump stored off-site) | OWNER (on the day) | doc 06 §3 |
+| 1.7 | Take a backup (roles + schema + data dumps, plus the `cms-media` bucket), **restore-verify it** in a throwaway DB, store it encrypted off-site | OWNER (on the day); procedure rehearsed PASS 2026-11-30 | doc 06 §3, §3.1 |
 | 1.8 | Lower the TTL of the apex and `www` to 300 s, 24 h before | OWNER | doc 13 §2 |
 | 1.9 | Export the DNS zone (rollback copy) | OWNER | doc 14 |
 
@@ -48,10 +48,10 @@ The project URL and keys do not change on transfer, so the app needs no redeploy
 
 | # | Step | Status | Doc |
 |---|---|---|---|
-| 3.1 | Switch the apex and `www` records to Hostinger. **Keep apex → `www` as a permanent redirect** (Vercel does 308 today). The origin check refuses POSTs whose `Origin` is the apex, so the apex must never serve pages directly. | OWNER authorisation in writing | doc 13 §3 |
+| 3.1 | Switch the apex and `www` records to Hostinger. **Keep apex → `www` as a permanent redirect** (Vercel does 308 today). The origin check refuses POSTs whose `Origin` is the apex, so the apex must never serve pages directly. **On Hostinger the app does this redirect itself** (`canonical-host.ts`, 308, self-hosted production only; unit test). Attach both names to the Node.js website. | OWNER authorisation in writing | doc 13 §3 |
 | 3.2 | SSL active on both names; `http` → `https` | NOT TESTED | doc 13 |
 | 3.3 | `robots.txt` on the real domain is the app's own file (Hostinger's CDN replaced it on the temporary subdomain; L9) | NOT TESTED | doc 18 L9 |
-| 3.4 | Proxy headers: measured on staging 2026-11-30 (XFF appended, X-Real-IP overwritten, no HSTS). Fixed in code (`client-ip.ts`, HSTS in `next.config.mjs`). On production, re-check: `curl -sI https://www.laptopshub.pk/` shows `strict-transport-security`; 11 contact posts with rotating fake `X-Forwarded-For` from one machine hit 429 (use the prelaunch/disabled contact path, no real email). | PASS (staging); production re-check NOT TESTED | doc 11 §7 |
+| 3.4 | Proxy headers: measured on staging 2026-11-30 (XFF appended, X-Real-IP overwritten, no HSTS). Fixed in code (`client-ip.ts`, HSTS in `next.config.mjs`). On production, re-check: `curl -sI https://www.laptopshub.pk/` shows `strict-transport-security`; 11 order-lookup POSTs (`/api/orders/lookup`, a made-up order number, so each answers 404 and nothing is read or sent) with a different fake `X-Forwarded-For` each: the 11th must be 429. | PASS (staging); production re-check NOT TESTED | doc 11 §7 |
 | 3.5 | Smoke test: home, collection, PDP, search, cart, `/admin/login`, `/sitemap.xml`; staff sign-in by the owner | NOT TESTED | doc 15 |
 
 ## 4. Schedulers and notifications

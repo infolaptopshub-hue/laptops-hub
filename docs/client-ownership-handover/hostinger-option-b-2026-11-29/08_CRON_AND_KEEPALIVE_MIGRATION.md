@@ -90,3 +90,22 @@ permission (doc 04).
 
 **Not promised:** keepalive lowers the chance of a Supabase Free pause; it is not a guarantee. A Pro plan (doc 34 B)
 removes the pause rule.
+
+## 5. Order of change (the Vercel scheduler is retired LAST)
+
+Verified 2026-11-30: `supabase-keepalive` and `notification-retry` (GitHub) are green on `main`, and both call
+`www.laptopshub.pk` by name. After the DNS cut-over they reach Hostinger without any edit, **provided the Hostinger
+production site has the same `CRON_SECRET` as the GitHub repository secret** (doc 05).
+
+1. Before DNS: production site env includes `CRON_SECRET` (same value). Nothing else changes.
+2. Cut-over (doc 13). Within 1 h: run `supabase-keepalive` once by hand (`workflow_dispatch`) → `mode=touch_keepalive`
+   (check 8). This proves the Hostinger endpoint, the secret and the database together.
+3. Create the Hostinger cron job (§2) and see one successful run (checks 1–7).
+4. Only then turn off the duplicates: disable `notification-retry`, and delete the Vercel project's cron (or the
+   project itself, after the rollback window in doc 14 closes). Until step 3 passes, Vercel's daily cron and the
+   GitHub retry stay as the fallback; with DNS on Hostinger they call Hostinger anyway, and duplicate calls are safe
+   (§1).
+5. Leave `supabase-keepalive` on permanently as the outside monitor.
+
+`system_keepalive`, `touch_keepalive()`, `/api/cron/keepalive`, the notification outbox and its retry logic are
+unchanged by Option B (no migration, no route change; unit test `cron-notifications-keepalive`).

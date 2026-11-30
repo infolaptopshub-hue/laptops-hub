@@ -13,6 +13,8 @@
 | L7 | Shared plan, no root, no Docker, no PostgreSQL | doc 38 | Supabase stays hosted (Option B) | — |
 | L8 | The deploy pipeline always runs `npm install`; `hostinger up` drops `node_modules`; `start-build` requires a build script | build logs, CLI dry run (doc 04 §6.1) | a standalone bundle must keep its modules in `./app` and carry a no-op build script | `package-standalone.mjs` |
 | L9 | Hostinger's CDN replaces `robots.txt` on the temporary `*.hostingersite.com` subdomain | staging check | none on staging; **recheck on the real domain** | doc 13 §4 |
+| L10 | Proxy appends to `X-Forwarded-For`/`X-Forwarded-Host`, overwrites `X-Real-IP`; adds no HSTS; no apex → www redirect (Vercel's edge did both) | header probe on staging, 2026-11-30 | rate-limit bypass, HSTS loss, duplicate apex host | fixed in code (doc 11 §7) |
+| L11 | Free SSL is issued only after DNS resolves to Hostinger, while browsers hold a 2-year HSTS for `www` | doc 13 §2.6 | possible hard TLS error at cut-over | pre-issue if hPanel allows; else 30-min rollback trigger |
 
 ## 2. Decisions only the owner can take
 
@@ -23,5 +25,5 @@
 | D-B3 | Production host | (a) Hostinger shared (Option B), only if staging and 24 h of graphs pass; (b) stay on Vercel and move to a client-owned Vercel Pro team (doc 34 A, about US$20/month); (c) a Hostinger VPS (doc 38 §5, from PKR 38,388 first year for KVM 2) | decide after D-B2's evidence. If the shared plan shows any contention, (b) is the low-risk choice and the Hostinger plan keeps serving the CRM. |
 | D-B4 | Supabase transfer timing | the owner transfers project `xvmmjkrkgznnakcobmww` (doc 06) | after Hostinger staging is proven (per the mandate); independent of the host decision |
 | D-B5 | DNS location | keep Vercel DNS and change 2 records, or move the nameservers | keep Vercel DNS (doc 13 §2) |
-| D-B6 | Push the migration branch and open a PR | the branch is local only today | open it as a **draft** PR for review. Merging changes Vercel's build inputs (config `.mjs`, `@after` files); proven to build, but it still needs normal review. |
+| D-B6 | Merge draft PR #117 | merge / keep as draft | pushed and open as a **draft**; CI green. Merging changes Vercel's build inputs (config `.mjs`, `@after` files, middleware); the Vercel preview builds it. Owner authorisation required. |
 | D-B7 | Delete the staging website when finished | `hosting websites delete` on the exact staging domain | after the decision |

@@ -1,8 +1,13 @@
 # Resume here
 
+> **2026-11-30 continuation (Claude Opus 5.5), PR #117 (draft):** read `hostinger-option-b-2026-11-29/00_EXECUTIVE_STATUS.md`.
+> - Hostinger proxy measured on staging; fixed with tests: XFF rate-limit spoofing (`client-ip.ts`), HSTS, apex → www (`canonical-host.ts`). Doc 11 §7.
+> - Backup restore rehearsed PASS (doc 06 §3.1). Cron retire-Vercel-last order (doc 08 §5). DNS snapshot + SSL/HSTS cut-over risk (doc 13 §2.6).
+> - #118 merged (`main` builds again). Capacity still INSUFFICIENT EVIDENCE (owner hPanel, doc 20). Production cut-over: **NO-GO**.
+>
 > **2026-11-30 review pass (Claude Opus 5.5):**
 > - `main` has not built since `220231a` (`--webpack`); production still serves the previous deploy.
-> - Hotfix **PR #118** (one line, the tree equals `efaa0b5`) restores builds.
+> - Hotfix **PR #118** (one line, the tree equals `efaa0b5`) restores builds. **Merged 2026-11-30 (`e2f07e2`).**
 > - PR #117 (draft) security review: PASS after fix `82f087a` (origin check fails closed without `SITE_URL`).
 > - Hostinger capacity is **UNVERIFIED** (owner checklist: doc 20).
 > - Production runbook: doc 21.

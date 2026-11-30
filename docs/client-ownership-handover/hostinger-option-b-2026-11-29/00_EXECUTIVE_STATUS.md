@@ -1,4 +1,16 @@
-# 00 — Option B executive status (updated 2026-11-30)
+# 00 — Option B executive status (updated 2026-11-30, continuation pass)
+
+> **2026-11-30 continuation (readiness): verdict NO-GO for production cut-over; engineering items closed.**
+> - **Hostinger proxy measured on staging** (doc 11 §7). Three real gaps fixed with regression tests:
+>   - rate-limit key spoofable through `X-Forwarded-For` (Hostinger appends; first entry is client-chosen) →
+>     `client-ip.ts` (`X-Real-IP`, then last entry; Vercel unchanged);
+>   - no HSTS from Hostinger → sent by the app on self-hosted production;
+>   - no apex → www redirect off Vercel → 308 by the app on self-hosted production (`canonical-host.ts`).
+> - **Backup restore rehearsed: PASS** (doc 06 §3.1): full roles+schema+data round trip on the local fixture DB
+>   (row counts identical on 61 tables), and the production schema (read-only dump, no rows) restored cleanly.
+> - **Keepalive/notifications:** GitHub schedulers green; retire-Vercel-last order in doc 08 §5.
+> - **DNS:** read-only snapshot and a new SSL/HSTS ordering risk in doc 13 §1, §2.6.
+> - **Capacity: still INSUFFICIENT EVIDENCE** (hPanel needs the owner's sign-in; doc 20).
 
 > **2026-11-30 review pass:**
 > - **`main` does not build** since `220231a` (`next build --webpack`; CI `quality` and the Vercel production deploy failed; production still serves the previous deploy).
@@ -24,7 +36,7 @@ the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will trans
 | Is production cut-over safe today? | **No.** These gates are still open: graphs (owner), the production host decision (D-B3), the Supabase transfer and backup, production env with the server key, cron, DNS authorisation, and owner acceptance. | doc 17 |
 | Classification | **B: technically proven on Hostinger, operational risk not yet proven acceptable.** It becomes **A** after the owner's hPanel review shows headroom with the staging app running and a 24 h quiet period. It becomes **C** if the graphs show the account at its limits. | — |
 
-## Branch `migration/hostinger-option-b-2026-11-29` (local, not pushed)
+## Branch `migration/hostinger-option-b-2026-11-29` (pushed; draft PR #117)
 
 | Commit | Change |
 |---|---|
@@ -40,7 +52,10 @@ the **same** Supabase project `xvmmjkrkgznnakcobmww`, which the owner will trans
 | `4d01681` | docs updated with the staging evidence |
 | `4e40e22` | merge of `origin/main` (`220231a`, build script uses webpack) |
 | `82f087a` | security review fix: origin check fails closed without `SITE_URL` |
-| (this commit) | docs 20 (hPanel checklist), 21 (production runbook), doc 11 §6 (security review) |
+| `a65c8ed`…`d9ba041` | docs 20 (hPanel checklist), 21 (production runbook), doc 11 §6 (security review); merge of `main` after #118 |
+| `a0ea1ae` | proxy-aware visitor IP, HSTS for self-hosted production, `deploy-archive.mjs`, `build-in-el8.sh` |
+| `1e9f80e` | LF line endings for shell scripts |
+| (next commit) | apex → www redirect on self-hosted production; restore rehearsal, DNS/rollback/cron docs |
 
 **Deployed on staging:** `db8a5b2`. Zip sha256 `810e7a62783098e5478a6ed7e383114f839d4e668c1d505aa1e8c6225df1e314`
 (19,349,262 bytes), tree sha256 `bf4925e3…1130`, Next 16.4.5, built on Node 22.23.5 / linux-x64 / glibc 2.28.

@@ -3,9 +3,19 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { prelaunchDecision } from "@/lib/prelaunch";
 import { siteMode } from "@/lib/site-url";
 import { isCrossSiteAdminWrite } from "@/lib/security/admin-origin";
+import { apexRedirectTarget } from "@/lib/security/canonical-host";
 
 export async function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+
+  // Self-hosted production: apex → www (Vercel does this at its edge). See canonical-host.ts.
+  const canonical = apexRedirectTarget({
+    host: request.headers.get("host"),
+    forwardedHost: request.headers.get("x-forwarded-host"),
+    pathname,
+    search: request.nextUrl.search,
+  });
+  if (canonical) return NextResponse.redirect(canonical, 308);
 
   if (siteMode() === "restricted") {
     const decision = prelaunchDecision(pathname, searchParams);
