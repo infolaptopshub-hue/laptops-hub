@@ -114,3 +114,21 @@ its files are deleted, the catalogue loses its images, whatever the host.
 - **The transfer itself:** the owner can transfer the project back. Data is never copied, so nothing is lost.
 - **Data loss** (never expected from a transfer): restore §2 into a new throwaway project first, compare, then
   decide with the owner. **Never restore over newer genuine orders** (doc 14).
+
+## 6. Status: SUPABASE ORGANIZATION TRANSFER — DEFERRED BY OWNER (2026-11-30)
+
+The owner has decided to transfer the project later, as a separate handover milestone (**milestone B**). No transfer
+has been attempted. The project remains in organisation `ueulxpdsqoxctaonswwm` for now. On 2026-11-30 at 08:18 UTC
+the live Management API showed it `ACTIVE_HEALTHY` in that organisation, as expected.
+
+This is **not** a defect and **not** a blocker for the Hostinger production launch (**milestone A**):
+- the Hostinger site uses this same project, with the same URL, keys, database, Auth and Storage;
+- nothing about the organisation affects the application.
+
+**When the owner transfers later:**
+1. Refresh the backup (§2 procedure) if orders or data have changed.
+2. The owner transfers.
+3. Run the §4 checks, plus organisation, integrations, permissions, plan and application connectivity.
+
+The keepalive (Hostinger cron + GitHub) keeps working across the move: it calls the application, not the
+organisation.
