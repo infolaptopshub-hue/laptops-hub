@@ -27,8 +27,8 @@ If P3 fails, or D-B3 is not "Hostinger shared", stop here: production stays on V
 |---|---|---|---|
 | 1.1 | Create the production website `www.laptopshub.pk` on the plan, as a Node.js app (type "other"). Hostinger creates a temporary domain until DNS moves. | OWNER approval (it is a hosting change) | doc 16 |
 | 1.2 | Production env on Hostinger (names in doc 05):<br>- `APP_DEPLOY_ENV=production` (also in the **build** env of the off-server bundle: HSTS is fixed at build time);<br>- `SITE_URL=https://www.laptopshub.pk`;<br>- Supabase URL and anon key;<br>- `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRON_SECRET` (server-only);<br>- COD flags and email addresses copied from Vercel.<br>Set by or in front of the owner; never pasted into chat or Git. | READY (list); OWNER (values) | doc 05 |
-| 1.3 | Production bundle: container build at the merged `main` commit, with the **production** public env (`SITE_PRELAUNCH` unset); then package, run the secret-value scan and record the manifest. | READY (procedure proven 3 times) | doc 04 §6, doc 16 §1 |
-| 1.4 | Deploy to the temporary domain (a pipeline of about 9 s).<br>**On the temporary domain:**<br>- Origin-checked writes are refused, because the origin is pinned to `SITE_URL`: admin APIs, contact, reviews, order lookup.<br>- **COD checkout and quotes have no origin check.** This is existing behaviour, the same on Vercel: they are anonymous public endpoints.<br>- So with production env, the temporary domain could take **real** COD orders.<br>**Rule:** leave `COD_CHECKOUT_ENABLED` and `NEXT_PUBLIC_COD_CHECKOUT_ENABLED` **unset** in the first production build and env. Set them, and rebuild (the public flag is baked in), only at cut-over step 3.5. | READY | doc 04 §6, doc 11 §6 |
+| 1.3 | Production bundle: `scripts/hostinger/build-in-el8.sh` at the merged `main` commit with the **production public env**: `APP_DEPLOY_ENV=production`, `SITE_URL`/`NEXT_PUBLIC_SITE_URL=https://www.laptopshub.pk`, the project URL + anon key, **`NEXT_PUBLIC_COD_CHECKOUT_ENABLED=true`** (inlined into the browser bundle), `SITE_PRELAUNCH` unset. The script runs `preflight-env.mjs --phase build` for any production-project build and refuses server secrets. Then the secret scan and the manifest. | READY (procedure proven; last runtime proof `8b53acc`/`93020fb`, doc 22 §A) | doc 22, doc 16 §1 |
+| 1.4 | Deploy to the temporary domain (about 9 s) with the full production env **without `COD_CHECKOUT_ENABLED`** (`preflight-env.mjs --phase prelive`). On the temporary name: the checkout page looks open (browser flag) but the server refuses every order with 403 `checkout_disabled`; origin-checked writes are refused (pinned to www); every response is `noindex, nofollow` (non-canonical host). Staff can sign in and check admin read paths there. | READY (behaviour proven on the bundle, doc 22 §A) | doc 22 |
 | 1.5 | Verify published-content parity on the temporary domain: homepage sections, navigation, SEO defaults, reviews, contact links. Compare with Vercel production. Staging could not show these: no server key (doc 04 §6.5). | NOT TESTED | doc 10 |
 | 1.6 | Supabase Auth: confirm the Site URL and redirect allow-list still hold `https://www.laptopshub.pk/**`. The domain does not change, so no edit is expected. | NOT TESTED (read-only check) | doc 07 |
 | 1.7 | Take a backup (roles + schema + data dumps, plus the `cms-media` bucket), **restore-verify it** in a throwaway DB, store it encrypted off-site | OWNER (on the day); procedure rehearsed PASS 2026-11-30 | doc 06 §3, §3.1 |
@@ -53,6 +53,22 @@ The project URL and keys do not change on transfer, so the app needs no redeploy
 | 3.3 | `robots.txt` on the real domain is the app's own file (Hostinger's CDN replaced it on the temporary subdomain; L9) | NOT TESTED | doc 18 L9 |
 | 3.4 | Proxy headers: measured on staging 2026-11-30 (XFF appended, X-Real-IP overwritten, no HSTS). Fixed in code (`client-ip.ts`, HSTS in `next.config.mjs`). On production, re-check: `curl -sI https://www.laptopshub.pk/` shows `strict-transport-security`; 11 order-lookup POSTs (`/api/orders/lookup`, a made-up order number, so each answers 404 and nothing is read or sent) with a different fake `X-Forwarded-For` each: the 11th must be 429. | PASS (staging); production re-check NOT TESTED | doc 11 §7 |
 | 3.5 | Smoke test: home, collection, PDP, search, cart, `/admin/login`, `/sitemap.xml`; staff sign-in by the owner | NOT TESTED | doc 15 |
+
+## 3b. Activating real checkout at cut-over (proven procedure)
+
+Prerequisites: steps 3.1–3.5 PASS on `https://www.laptopshub.pk` (valid certificate, apex 308, launch mode, admin
+sign-in), the owner's go-ahead for live orders, and the database gates in doc 22 §C.
+
+1. Add `COD_CHECKOUT_ENABLED=true` to the owner's complete `lh-prod.env`; run
+   `node scripts/hostinger/preflight-env.mjs --phase live lh-prod.env` → all PASS.
+2. Save the **complete** env (hPanel or the API; it is a full replace, doc 05 §6). The save restarts the app; the
+   change is live within seconds (proven on staging). **No rebuild**: the browser flag is already in the bundle.
+3. Check: `POST /api/checkout/cod` with `{}` now answers **400 `validation_failed`** (before: 403
+   `checkout_disabled`). That proves the server gate is open without creating an order.
+4. Supervised first genuine order (doc 37). Never a fabricated order.
+
+**Emergency stop for orders:** remove `COD_CHECKOUT_ENABLED` (full env save) → orders refused within seconds; the
+storefront stays up. **Stop all writes:** add `MERCHANT_MUTATIONS_DISABLED=1`.
 
 ## 4. Schedulers and notifications
 

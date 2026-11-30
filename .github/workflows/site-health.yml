@@ -1,0 +1,32 @@
+name: site-health
+
+# Hourly read-only check of the public store (and the shared CRM). A failed run makes GitHub email the repository
+# owner (notification settings). No secrets used. Script: scripts/monitor/site-health.mjs. Doc 22 §F.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/monitor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Public health
+        env:
+          SITE: ${{ vars.HEALTH_SITE_URL || 'https://www.laptopshub.pk' }}
+          CRM: ${{ vars.HEALTH_CRM_URL || 'https://app.laptopshub.pk' }}
+        run: node scripts/monitor/site-health.mjs --site "$SITE" --crm "$CRM"
