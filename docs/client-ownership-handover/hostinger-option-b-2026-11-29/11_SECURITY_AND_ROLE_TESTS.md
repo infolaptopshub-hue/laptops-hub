@@ -157,4 +157,22 @@ It is used by:
 | U2 | **COD checkout and quote have no origin check** (existing, the same on Vercel) | They are anonymous public endpoints, so CSRF has no victim session | They are gated by the write guard, two COD env flags and `store_settings.cod_checkout`. On a production-configured temporary domain, keep the COD flags off until cut-over (doc 21 §1.4). |
 | U3 | A missing `Origin` header counts as same-site | Browsers send `Origin` on cross-site POSTs; non-browser clients are not a CSRF vector | Existing behaviour, unchanged |
 | U4 | The pinned host refuses an `Origin` on the apex `laptopshub.pk` | Correct only if the apex never serves pages | The apex must stay a permanent redirect to `www` after cut-over (doc 21 §3.1) |
-| U5 | `X-Forwarded-For` behind Hostinger's proxy (rate-limit key) | Unknown until production | doc 21 §3.4 |
+| U5 | ~~`X-Forwarded-For` behind Hostinger's proxy (rate-limit key)~~ | **Measured and fixed**: §7 | — |
+| U6 | Supabase auth cookies have no `Secure` flag (library default `SameSite=Lax`; the same on Vercel today) | Pre-existing; the browser client also writes them, so a server-only flag would be partial | HTTP is 301-redirected to HTTPS, and self-hosted production now sends HSTS (§7). Low; possible later hardening, not a migration blocker. |
+
+## 7. Hostinger reverse proxy (measured on the staging site, 2026-11-30)
+
+A temporary header-echo app was deployed to the **staging** site with the same path B pipeline, probed with crafted
+headers, and then replaced by the normal staging bundle (`db8a5b2`, 226 files re-verified; the CRM and the other
+shared site answered 200 throughout). No production site was involved.
+
+| Header / behaviour | What Hostinger's proxy does | Effect on Laptops HUB | Status |
+|---|---|---|---|
+| `X-Forwarded-For` | **Appends** the real client address; a client-sent value stays first | The old `clientIp()` used the **first** entry, so a visitor could pick a new rate-limit key per request (contact, order lookup, reviews, recovery, quote) and fake the order `ip_hash` | **FIXED** (`src/lib/security/client-ip.ts`): with `APP_DEPLOY_ENV` set, `X-Real-IP`, then the **last** `X-Forwarded-For` entry. Vercel unchanged. COD route uses the same function. Test `tests/unit/client-ip.test.ts` fails on the old logic. |
+| `X-Real-IP` | **Overwritten** with the real client address | Trusted source on self-hosted | used |
+| `X-Forwarded-Host` | Appended (`<forged>, <site>`) | None: with `APP_DEPLOY_ENV` set the origin check uses only `SITE_URL` (§6.3) | PASS (forged value → 403) |
+| `X-Forwarded-Proto` | Overwritten with `https` | — | PASS |
+| Socket peer | `127.0.0.1` (local proxy) | Never used | — |
+| `http://` | 301 to `https://` | — | PASS |
+| `Strict-Transport-Security` | **Not added** by Hostinger (Vercel adds `max-age=63072000`) | Production would lose HSTS on migration | **FIXED** (`next.config.mjs`): sent when `APP_DEPLOY_ENV=production` and not on Vercel; same value, no `includeSubDomains` (CRM untouched). Evaluated at **build** time in standalone output: the production build must set `APP_DEPLOY_ENV=production` (doc 21). Test `tests/unit/security-headers-config.test.ts`. |
+| `robots.txt` on `*.hostingersite.com` | Served by Hostinger's CDN, not the app | Temporary domain only; pages still carry `noindex` (headers + meta) | accepted |

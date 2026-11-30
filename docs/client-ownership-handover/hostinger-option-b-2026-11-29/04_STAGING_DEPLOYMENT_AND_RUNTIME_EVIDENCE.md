@@ -72,13 +72,7 @@ straight after upload.
 - Real resource use on the account: CPU, memory, NPROC, entry processes during build and under traffic.
 - The cron job, SSL on a custom domain, and time to first byte from Pakistan.
 
-**Next step (if doc 19 allows it):** one staging deploy, **path B** (no build on the server):
-1. Build `NEXT_OUTPUT=standalone npm run build:hostinger` in the `almalinux:8` container, with the **staging** public
-   env.
-2. Run `node scripts/hostinger/package-standalone.mjs` to assemble the deploy folder.
-3. `hostinger up .hostinger-deploy --domain jovial-lightcyan-crab-43.hostingersite.com --type nodejs --app-type other
-   --entry-file server.js` (no build script).
-4. Monitor the CRM, easequran.org and a control site throughout.
+**Done 2026-11-29: see §6** (the planned `hostinger up` step proved unusable: it drops `node_modules`; the real mechanism is in §6.1).
 
 ## 5. Full isolated regression suite on the Hostinger-style build
 

@@ -39,7 +39,15 @@ const nextConfig = {
         { key: "Cache-Control", value: "private, no-store, max-age=0" },
       ],
     };
-    const security = { source: "/:path*", headers: SECURITY_HEADERS };
+    // Self-hosted production only (Hostinger, Option B): Vercel's edge already sends HSTS, Hostinger's does not
+    // (measured 2026-11-30, doc 11 §7). Same value as Vercel; no includeSubDomains/preload, so the CRM subdomain and
+    // other hosts are untouched. Evaluated at BUILD time in standalone output: the production build must set
+    // APP_DEPLOY_ENV=production (doc 21).
+    const hsts =
+      process.env.APP_DEPLOY_ENV === "production" && !process.env.VERCEL
+        ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }]
+        : [];
+    const security = { source: "/:path*", headers: [...SECURITY_HEADERS, ...hsts] };
     const mode = (process.env.SITE_PRELAUNCH || "").trim().toLowerCase();
     if (!["1", "true", "seo", "restricted"].includes(mode)) return [security, preview];
     return [security, { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }, preview];

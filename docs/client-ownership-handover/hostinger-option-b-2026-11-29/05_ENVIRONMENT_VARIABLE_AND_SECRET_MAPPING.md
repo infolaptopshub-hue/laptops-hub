@@ -10,7 +10,7 @@ Never paste them into chat, Git, a ticket or a URL.
 **How Hostinger handles variables (from the CLI's own help, 2026-11-29):**
 - It is a **full replace**: any variable left out of the request is deleted.
 - Listing returns masked values (`********`), so **never copy values back from a listing**.
-- Saving restarts the Node.js process. `NEXT_PUBLIC_*` values and `SITE_PRELAUNCH` (used in `next.config.ts` headers)
+- Saving restarts the Node.js process. `NEXT_PUBLIC_*` values and `SITE_PRELAUNCH` (used in `next.config.mjs` headers)
   are baked in at build time, so **a rebuild is required** after changing them.
 
 ## 1. Variables the code reads (from `grep process.env` on `migration/hostinger-option-b-2026-11-29`)
@@ -23,7 +23,7 @@ Never paste them into chat, Git, a ticket or a URL.
 | `SITE_URL` | no | canonical, sitemap, OG, write-guard | probably unset (Vercel uses `VERCEL_PROJECT_PRODUCTION_URL`) | **`https://www.laptopshub.pk`** (required: the write guard checks it) | `https://jovial-lightcyan-crab-43.hostingersite.com` |
 | `APP_DEPLOY_ENV` | no | write guard, content preview, **origin check** (when set, only the `SITE_URL` host counts as "this site") | not used | **`production`** (new, see §2) | `staging` |
 | `NEXT_OUTPUT` | no | `next.config.mjs` (build time only) | never set | `standalone` **only** when building the off-server artifact (path B, doc 03 §5) | same |
-| `SITE_PRELAUNCH` | no | `next.config.ts` headers, robots, sitemap | unset (launch) | unset | `1` (noindex everywhere, no sitemap) |
+| `SITE_PRELAUNCH` | no | `next.config.mjs` headers, robots, sitemap | unset (launch) | unset | `1` (noindex everywhere; robots.txt stays crawlable and advertises no sitemap) |
 | `MERCHANT_MUTATIONS_DISABLED` | no | write guard | unset | unset | `1` |
 | `THEME_PUBLISH_DISABLED` | no | theme publish API | per Vercel | copy Vercel's value | `1` |
 | `COD_CHECKOUT_ENABLED`, `NEXT_PUBLIC_COD_CHECKOUT_ENABLED` | no | checkout | set (owner mandate 2026-11-18) | copy Vercel's values | **NOT SET** (checkout off) |
@@ -34,7 +34,7 @@ Never paste them into chat, Git, a ticket or a URL.
 | `CRON_SECRET` | **SECRET** | `/api/cron/*` (Bearer) | set (also a GitHub secret, set 2026-11-18) | same value as the GitHub secret | **NOT SET** (cron endpoints answer 503 `cron_disabled`) |
 | `V5_CUTOUT_BASE`, `V5_CONTENT_PREVIEW` | no | media, content preview | unset | unset | unset |
 | `THEME_PUBLISHED_DISABLED` | no | theme | unset | unset | unset |
-| `NEXT_DIST_DIR` | no | `next.config.ts` (isolated QA only) | unset | **unset** (Hostinger expects `.next`) | unset |
+| `NEXT_DIST_DIR` | no | `next.config.mjs` (isolated QA only) | unset | **unset** (Hostinger expects `.next`) | unset |
 | `VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL` | no | set by Vercel itself | automatic | **must stay unset** (if `VERCEL`/`VERCEL_ENV` are present the self-hosted marker is ignored) | unset |
 | `NEXT_TELEMETRY_DISABLED` | no | Next.js | — | `1` (optional) | `1` |
 | `NODE_ENV` | no | Next.js | `production` | set by `next start` | same |
