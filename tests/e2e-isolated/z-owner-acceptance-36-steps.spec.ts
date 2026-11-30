@@ -129,6 +129,11 @@ async function restoreBaseline(b: Baseline) {
   await sweepSyntheticRecords();
 }
 
+// The product's own badge sits in the row just above its title; cards elsewhere on the page (related products,
+// the merchant's Featured preset) carry their own badges and are not this product's.
+const ownBadgeKinds = (page: Page) =>
+  page.locator("h1").first().locator("xpath=preceding-sibling::div[1]").getByTestId("merch-badge").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+
 test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => {
   let paused: string[] = [];
   test.beforeAll(async () => {
@@ -350,6 +355,9 @@ test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => 
   });
 
   test("23–27: review, blog, reel, editorial badge, genuine sales indicators", async ({ page, browser }) => {
+    // Five steps in one test (two real COD orders, ten status changes, cache expiry): above the 90 s default on a
+    // loaded machine (2026-11-30: timed out at 90 s, passed with a longer budget). Product behaviour is unchanged.
+    test.setTimeout(180_000);
     await page.goto(`/products/${HANDLE}`); // 23
     const box = page.getByTestId("pdp-reviews");
     await box.getByRole("button", { name: "Write a review" }).click();
@@ -438,7 +446,7 @@ test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => 
     expect(recent.items.some((i: { handle: string }) => i.handle === HANDLE)).toBe(true);
     expect(JSON.stringify(recent)).not.toMatch(/Acceptance Buyer|03001234567|Gulberg/);
     await page.goto(`/products/${HANDLE}`);
-    let kinds = await page.getByTestId("merch-badge").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+    let kinds = await ownBadgeKinds(page);
     expect(kinds).not.toContain("top_seller"); // one unit is below the rule
     expect(kinds).toContain("staff_pick");
 
@@ -459,7 +467,7 @@ test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => 
     expect((await page.request.put("/api/admin/social-proof", { data: { ...on, activity: { ...on.activity, intervalSeconds: 11 } } })).status()).toBe(200); // expires caches
     recent = await (await page.request.get("/api/activity/recent")).json();
     await page.goto(`/products/${HANDLE}`);
-    kinds = await page.getByTestId("merch-badge").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+    kinds = await ownBadgeKinds(page);
     // One badge per product: the data-backed "Top seller" takes precedence over the editorial label.
     expect(kinds).toEqual(["top_seller"]);
     // The notice is capped per browser session (maxPerSession); this long scenario has already used that session on
