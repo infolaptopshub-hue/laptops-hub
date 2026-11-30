@@ -79,14 +79,16 @@ against the local Supabase and a stand-in mail API. No production system was inv
 
 | Item | Status | Evidence / next |
 |---|---|---|
-| hPanel Resource Usage (CPU, RAM, entry processes, NPROC, I/O, IOPS, faults, inodes, restarts) | **BLOCKED** | hPanel still asks for the owner's sign-in (checked 2026-11-30 in the browser pane). Checklist and thresholds: doc 20. |
-| 29 Nov slowdown cause | **UNKNOWN** | needs the 16:00–17:30 UTC graphs (doc 19). Not guessed. |
+| hPanel Resource Usage (CPU, RAM, entry processes, NPROC, I/O, IOPS, faults, inodes, restarts) | **PASS for shown metrics** | read in the owner's signed-in hPanel 2026-11-30: 7-day peaks CPU 5 %, memory 169 of 3,072 MB, 21 of 120 processes, IOPS 19 of 512. Faults and entry processes are not shown by this UI. Doc 20 §5. |
+| 29 Nov slowdown cause | **NOT this account's limits** | account near idle 21:33–22:11 PKT (CPU ≤ 1 %, ≤ 25 MB). Server-wide/neighbour event likely, unproven (doc 19 §8). |
+| Gentle guarded load (staging) | PASS (smoke only) | 2 visitors × 4 min, 207/207 200, p90 416 ms; CRM/easequran max 901 ms, no abort |
 | CRM and easequran.org health | PASS (external probe) | 200 in about 1.1 s after every staging action today |
 | Deploy method (path B, no server build) | PASS | 9 s pipeline; doc 04 §6 |
 | Runtime env change mechanism | **PASS (proven on staging)** | full-replace API; runtime change live in 1–2 s without a rebuild; staging restored exactly (doc 05 §6) |
 | Bad-build recovery | PASS (documented and observed) | failed builds never replace the running version; re-deploy the previous zip in 9 s (doc 14 §4) |
 
-**Capacity verdict: INSUFFICIENT EVIDENCE.** Pages loading on staging do not prove commercial capacity.
+**Capacity verdict: HEADROOM CONFIRMED AT STAGING LOAD — COMMERCIAL PEAK UNPROVEN.** Measured peaks are far below
+every limit; this is not proof of peak commercial capacity.
 
 ### Phase C — Commerce launch preparation (status: READY except owner items)
 
@@ -141,7 +143,7 @@ Vercel stays deployable for 14 days (doc 14).
 | LB-06 | P2 | Auth cookies | No `Secure` flag | library default | `cookie-options.ts` | unit + sign-in spec | eng | **PASS** |
 | LB-07 | P1 | Keepalive | A stopped primary scheduler goes unnoticed | the endpoint reported only its own touch | staleness alarm | unit + dry-run | eng | **PASS** (live after merge) |
 | LB-08 | P1 | Monitoring | No uptime alerting | none existed | `site-health` workflow | live run 10/10, alarm proven | eng | **PASS** (runs after merge) |
-| LB-09 | P0 | Capacity | Account headroom unknown; 29 Nov slowdown unexplained | no hPanel access | owner shares graphs | doc 20 | **owner** | **BLOCKED** |
+| LB-09 | P1 | Capacity | Headroom confirmed at staging load; faults/EP not visible; commercial peak unproven; 29 Nov slowdown external to this account | hPanel read 2026-11-30 | watch hPanel the first launch week; ask Hostinger support about 29 Nov if wanted | doc 20 §5 | owner + engineering | **PARTIAL** (downgraded from P0) |
 | LB-10 | P0 | TLS at cut-over | Browsers hold HSTS for www; a missing certificate is a hard error | HTTP-01 issuance after DNS | pre-issue if hPanel allows, else **NO-GO** (no planned error window) | doc 13 §2.6 | owner + eng | **OPEN** (decided on the day) |
 | LB-11 | P1 | Env changes | Hostinger env save is a full replace (a partial save deletes secrets) | provider API | one complete owner file + preflight before every save | doc 05 §6 | owner | **MITIGATED** (procedure) |
 | LB-12 | P2 | HttpOnly | Auth cookies readable by page JS | the browser sign-in client needs them | accepted; SameSite=Lax + origin check; no third-party admin scripts | doc 11 U6 | — | **ACCEPTED** |
@@ -149,7 +151,7 @@ Vercel stays deployable for 14 days (doc 14).
 | LB-14 | P2 | GitHub schedules | Disabled after 60 days without repository activity | GitHub policy | Hostinger cron is primary; re-enable on GitHub's warning email | doc 08 §6 | owner | **ACCEPTED** (documented) |
 | LB-15 | P0 | Supabase Free | Inactivity pause still possible despite keepalive | provider policy | best-effort keepalive + alarm; a paid plan removes it (owner decision) | doc 08 §6 | owner | **DISCLOSED** |
 
-No unresolved P0 defect exists in the code. The open P0 items (LB-09, LB-10, LB-15) are infrastructure or provider
+No unresolved P0 defect exists in the code. The open P0 items (LB-10, LB-15) are infrastructure or provider
 decisions.
 
 ## 3. Final launch acceptance matrix (40 gates)
@@ -158,7 +160,7 @@ decisions.
 |---|---|---|---|
 | 1 | PR #117 reviewed, merged | **PARTIAL** | reviewed, CI green; merge needs owner approval (§4.3) |
 | 2 | Production build green | PASS (Vercel `main`, PR previews) / NOT TESTED (Hostinger production bundle) | CI; §A.1 |
-| 3 | Hostinger capacity acceptable | **BLOCKED** | LB-09 |
+| 3 | Hostinger capacity acceptable | **PARTIAL** | headroom confirmed, peak unproven (LB-09, doc 20 §5) |
 | 4 | Real Hostinger production app deployed | NOT TESTED | needs §4 |
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
 | 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
@@ -202,12 +204,9 @@ technical gate passes.
 
 ## 4. Consolidated owner action package (one list; nothing here is repeated later)
 
-1. **hPanel capacity (LB-09).** Sign in to hPanel in the browser pane (or share screenshots). Resource usage for
-   the account:
-   - CPU, RAM, entry processes, processes, I/O, IOPS, faults, inodes;
-   - the views for 29 Nov 16:00–17:30 UTC and for the last 24 h with staging running.
-
-   Doc 20 has the thresholds.
+1. **hPanel capacity (LB-09): DONE 2026-11-30** (read in your signed-in Chrome; doc 20 §5). One question: a fourth
+   website, `spry-firebrick-sparrow-48…`, appeared on the plan on 2026-11-29. Engineering did not create it. Please
+   confirm what it is.
 2. **Host decision (D-B3, doc 18).** Hostinger shared only if item 1 shows headroom. Otherwise Vercel stays (no
    purchase needed) or a VPS is bought (your purchase).
 3. **Merge approval for PR #117.** Repository rules don't require it (`main` is unprotected), but earlier

@@ -1,6 +1,6 @@
 # 20 — Owner checklist: Hostinger capacity (hPanel), read-only
 
-**Status of Hostinger capacity: UNVERIFIED.**
+**Status of Hostinger capacity: HEADROOM CONFIRMED AT STAGING LOAD — COMMERCIAL PEAK UNPROVEN** (readings in §5, 2026-11-30).
 - Only hPanel shows the account's CPU, memory and process use.
 - The Hostinger CLI/API has no resource endpoint (doc 02).
 - hPanel needs the owner's sign-in.
@@ -63,3 +63,35 @@ browse, which may overlap with CRM work hours.
 
 Engineering records the readings and the verdict in doc 19 §8 and doc 17 gate 4. Engineering will not change
 anything on the plan.
+
+## 5. Readings, 2026-11-30
+
+Readings taken 2026-11-30 in the owner's signed-in hPanel (Resources usage page, read-only; nothing clicked
+except range selectors). Plan: Business Web Hosting, Singapore, 4 websites on the account.
+
+| Metric | Plan limit | 7-day peak (2 h buckets) | 24 h peak (20 min buckets) | 29 Nov 21:00–22:20 PKT | Doc 20 threshold | Result |
+|---|---|---|---|---|---|---|
+| CPU | 100 % | 5 % (avg 1.1 %) | 5 % | ≤ 1 % | < 70 % | PASS |
+| Memory | 3,072 MB | 169 MB | 169 MB | 25 / 17 / 11 MB | < 2 GB | PASS |
+| Processes | 120 | 21 | 21 | 10 (21:20), 9, 1 | < 70 | PASS |
+| I/O | 20,480 KB/s | 640 KB/s | 640 KB/s | 103 KB/s (21:20) | no fault | within limit |
+| IOPS | 512 | 19 | 19 | 6 | no fault | within limit |
+| PHP workers | 60 | 3 | 3 | 2 | — | within limit |
+| Disk / inodes | 50 GB / 600,000 | 0.26 GB / 12,042 | — | — | — | PASS |
+| Entry processes, faults | — | **not shown in this hPanel UI** | — | — | no fault | **NOT VISIBLE** |
+
+The highest buckets fall in engineering's own staging deploy and probe periods.
+
+**29 Nov slowdown (21:33–22:11 PKT):** the account was near idle (CPU ≤ 1 %, memory ≤ 25 MB, ≤ 10 processes). The
+slowdown was **not** caused by this account reaching its limits. A server-wide or neighbour event is likely but
+unproven; only Hostinger support can confirm it.
+
+**Gentle guarded load (2026-11-30 05:58–06:02 UTC, staging only):** 2 virtual visitors with 1–3 s think time for
+4 minutes (207 requests over catalogue, product, search and home pages). All 207 returned 200; p50 220 ms, p90 416 ms,
+max 836 ms. The CRM and easequran.org were sampled every 15 s with an abort guard at 3 s: 30 samples, max 901 ms,
+average 617 ms, no abort. This is a smoke check, **not** proof of peak commercial capacity.
+
+**Capacity verdict: HEADROOM CONFIRMED AT STAGING LOAD — COMMERCIAL PEAK UNPROVEN.** Every measured metric is far
+below its limit. Residual risks: fault and entry-process counters are not displayed, and real customer traffic has
+not run on this account. A fourth website on the plan (`spry-firebrick-sparrow-48…`, created on 2026-11-29) was not
+created by engineering; the owner should confirm what it is. It was not touched.

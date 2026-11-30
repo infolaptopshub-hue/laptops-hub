@@ -138,3 +138,9 @@ build).
 - **Gate 4 of doc 17** (24 h of graphs) still needs the owner's hPanel view.
 
 **Path A (building on the server) stays forbidden on this account.**
+
+## 8. hPanel readings for the 29 Nov window (2026-11-30)
+
+During 21:33–22:11 PKT the account was near idle: CPU ≤ 1 %, memory ≤ 25 MB, ≤ 10 processes, I/O 103 KB/s at
+21:20 (the build window) and 1 KB/s after. The slowdown was not this account's limits. Likely a server-wide or
+neighbour event (unproven). Full table: doc 20 §5.
