@@ -1,5 +1,10 @@
 # Resume here
 
+> **2026-11-30 ~19:30 UTC — final certification pass (Claude Opus 5.5): start at
+> `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Level B — operational, owner acceptance
+> pending (genuine order doc 26, walkthrough doc 36, backup off-site doc 23 §2b, API token, transfers doc 29/30).
+> Nameservers are now Hostinger **athena/apollo** (doc 27 §4b). Release `57a5808`.
+>
 > **2026-11-30 final-launch mandate (Claude Opus 5.5): the authoritative record is
 > `docs/client-ownership-handover/hostinger-option-b-2026-11-29/22_FINAL_LAUNCH_EXECUTION_LEDGER.md`.** Start at its §0. Supabase transfer readiness + verified backup: doc 23 (2026-11-30).
 > - **2026-11-30 ~13:49 UTC: DNS CUT OVER TO HOSTINGER — LIVE.** Verdict **B — LIVE AND OPERATIONAL; FINAL MERCHANT SIGN-OFF PENDING** (ledger §0, doc 24 §7). COD open; first genuine order (doc 37) + walkthrough (doc 36) with the owner. Supabase transfer deferred by owner.
