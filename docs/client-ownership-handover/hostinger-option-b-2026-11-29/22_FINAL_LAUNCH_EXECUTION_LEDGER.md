@@ -3,31 +3,62 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~08:20 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~10:30 UTC, Claude Opus 5.5)
 
-- **2026-11-30: SUPABASE ORGANIZATION TRANSFER — DEFERRED BY OWNER** (doc 23 §6). It is milestone B, separate
-  from the Hostinger production launch (milestone A). The production site uses the same project, which stays in
-  its current organisation. The owner has confirmed the backup is stored off-site and verified (§4.5a done).
+**Two milestones (owner decision 2026-11-30):**
+- **A. Hostinger ecommerce production: DEPLOYED, PRE-CUT-OVER** (doc 24). Vercel still serves the public domain.
+- **B. Supabase organisation transfer: DEFERRED BY OWNER** (doc 23 §6). Not a launch gate.
 
-- **Verdict now: C — RELEASE BLOCKED (owner-dependent).** No engineering defect is open. Every remaining gate needs
-  an owner action from §4: merge approval, Supabase transfer, production secrets, DNS/TLS approval, live-order
-  go-ahead, first genuine order, walkthrough.
-- **Code: PR #117 MERGED** on the owner's approval, 2026-11-30 (merge commit `232e2fa`, head `1592157`).
-  - On `232e2fa`: `main` CI success, Vercel production deploy success.
-  - Manual monitor runs on `main`: `supabase-keepalive` success (**`outcome=touched`, ping_count 43 → 44**);
-    `notification-retry` success (`configured=true`, 0 failed); `site-health` success (10/10, certificate 55 days).
-  - Read-only production smoke: 8 key pages 200 (≤ 1.1 s); apex 308; no coming-soon text; CRM 200.
-- **Earlier on the branch:** checks green on `fb75826`, including quality and the Vercel preview build.
-  - The Hostinger EL8 bundle of `fb75826` built in 473 s (sha256 `b3c4f5f1…3686`, clean tree, no `.env`/`.sql`).
-  - `main` = `232e2fa`. Production is still served by Vercel; Vercel stays the rollback platform.
-- **Done this session:**
-  - review findings A and B fixed (§A.3);
-  - fresh production backup taken, encrypted and restore-verified (doc 23);
-  - checkout gates re-read from it (§C).
-- **Exact next action (engineering):** none safe without the owner. Watch the scheduled monitor runs on `main`;
-  any failure email is real.
-- **Exact next action (owner):** §4 items 4 and 5 (Supabase organisation, move the backup off-site, transfer), then
-  item 6 (production secrets).
+**Verdict now: C — RELEASE BLOCKED only on the owner items in doc 24 §5.**
+1. The email values (Resend key, sender, recipient: unreadable from Vercel).
+2. The DNS cut-over approval.
+3. The first genuine order and walkthrough.
+
+No engineering defect is open.
+
+**Done 2026-11-30:**
+- Production website `laptopshub.pk` on Hostinger, bundle `3b84263`.
+- Runtime env (service key + new cron secret, server COD flag absent).
+- Hostinger cron for keepalive (`*/30`) and notifications (`*/10`): **a scheduled run was observed writing the
+  heartbeat.**
+- Certificate for both names already valid (LB-10 cleared).
+- 279/279 sitemap URLs 200; Playwright parity with Vercel.
+- RLS and admin guards checked.
+
+**Exact next action (engineering):**
+- On "email file ready": merge it into the runtime file, preflight, save, send one test email.
+- On "approved, cut over now": doc 24 §5.2.
+
+**Exact next action (owner):** doc 24 §5, items 1 and 2.
+
+### Status report
+
+**A. Hostinger production and ecommerce readiness**
+
+| Area | Status | Evidence |
+|---|---|---|
+| Production deployment | **PASS** (pre-cut-over) | doc 24 §1; bundle `3b84263`, build `01a22ba4…` |
+| Public storefront | **PASS on Hostinger runtime**; public DNS still Vercel | 279/279 URLs; Playwright parity desktop + mobile |
+| Full admin | **PARTIAL** | guards PASS on Hostinger; full admin suites PASS isolated (§3 gate 7); the owner's own sign-in on Hostinger after cut-over (doc 36) |
+| COD checkout | **READY, gated** | all DB gates PASS (fresh dump); browser flag in bundle; server flag off until cut-over (API 403 now) |
+| Real order processing | NOT TESTED in production | needs cut-over + first genuine order (doc 37) |
+| Resend notifications | **BLOCKED (owner values)** | Vercel stores them as Sensitive; doc 24 §5.1 |
+| Scheduled keepalive | **PASS** | Hostinger cron run 09:10 UTC wrote the heartbeat; GitHub keepalive `touched` 43→44 |
+| DNS and SSL | **READY, NOT AUTHORISED** | certificate valid for both names to 2027-01-22; 2-record plan + rollback (doc 24 §5–6) |
+| Performance | PARTIAL | Hostinger page loads equal to or faster than Vercel in the parity run; peak traffic unproven (LB-09) |
+| Security | PASS | HSTS, apex 308, origin pinning, RLS, admin guards, cron auth, secret scan |
+| Backups | PASS | doc 23 §2; owner confirmed the off-site copy |
+| Recovery | PASS (documented) | doc 24 §6, doc 14 |
+| Customer acceptance | NOT TESTED | after cut-over |
+| Merchant acceptance | NOT TESTED | doc 36 walkthrough with the owner |
+
+**B. Deferred client ownership tasks**
+
+| Item | Status |
+|---|---|
+| Supabase organisation transfer | **DEFERRED BY OWNER**. Later: refresh the backup if data changed, owner transfers, engineering runs doc 23 §4 |
+| Other account ownership (GitHub, Vercel/DNS, Resend, registrar) | owner decisions, §5 |
+| Final merchant sign-off | needs the owner's participation |
 
 ## 1. Phases
 
@@ -177,7 +208,7 @@ Vercel stays deployable for 14 days (doc 14).
 | LB-07 | P1 | Keepalive | A stopped primary scheduler goes unnoticed | the endpoint reported only its own touch | staleness alarm | unit + dry-run | eng | **PASS** (live after merge) |
 | LB-08 | P1 | Monitoring | No uptime alerting | none existed | `site-health` workflow | live run 10/10, alarm proven | eng | **PASS** (runs after merge) |
 | LB-09 | P1 | Capacity | Headroom confirmed at staging load; faults/EP not visible; commercial peak unproven; 29 Nov slowdown external to this account | hPanel read 2026-11-30 | watch hPanel the first launch week; ask Hostinger support about 29 Nov if wanted | doc 20 §5 | owner + engineering | **PARTIAL** (downgraded from P0) |
-| LB-10 | P0 | TLS at cut-over | Browsers hold HSTS for www; a missing certificate is a hard error | HTTP-01 issuance after DNS | pre-issue if hPanel allows, else **NO-GO** (no planned error window) | doc 13 §2.6 | owner + eng | **OPEN** (decided on the day) |
+| LB-10 | P0 | TLS at cut-over | Browsers hold HSTS for www; a missing certificate is a hard error | HTTP-01 issuance after DNS | Hostinger already serves a valid certificate for both names (doc 24 §1) | openssl + strict curl | eng | **PASS** |
 | LB-11 | P1 | Env changes | Hostinger env save is a full replace (a partial save deletes secrets) | provider API | one complete owner file + preflight before every save | doc 05 §6 | owner | **MITIGATED** (procedure) |
 | LB-12 | P2 | HttpOnly | Auth cookies readable by page JS | the browser sign-in client needs them | accepted; SameSite=Lax + origin check; no third-party admin scripts | doc 11 U6 | — | **ACCEPTED** |
 | LB-13 | P3 | Docs | `touched_at` in docs; Vercel `SITE_URL` "probably unset" | stale notes | corrected (doc 08 §6, doc 21, doc 05) | — | eng | **PASS** |
@@ -196,7 +227,7 @@ decisions.
 | 1 | PR #117 reviewed, merged | **PASS** | findings A+B fixed (§A.3); merged `232e2fa` on the owner's approval; `main` CI + Vercel production deploy success |
 | 2 | Production build green | PASS (Vercel `main` + PR preview on `fb75826`; Hostinger EL8 bundle of `fb75826`, sha `b3c4f5f1…`) / production-env bundle NOT BUILT (needs §4.6 public values only) | CI; §A.3 |
 | 3 | Hostinger capacity acceptable | **PARTIAL** | headroom confirmed, peak unproven (LB-09, doc 20 §5) |
-| 4 | Real Hostinger production app deployed | NOT TESTED | needs §4 |
+| 4 | Real Hostinger production app deployed | **PASS (pre-cut-over)** | doc 24 §1–2 |
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
 | 6 | Full storefront works | PARTIAL | 305/305 isolated (earlier), staging browser checks, bundle §A.1; production NOT TESTED |
 | 7 | Full merchant admin works | PARTIAL | isolated suites + walkthrough doc 36 prepared; production on Hostinger NOT TESTED |
@@ -212,13 +243,13 @@ decisions.
 | 17 | Catalog purchasable | PASS | 235 variants in the fresh dump; 228 purchasable at the last evaluator run |
 | 18 | Notification email works | PARTIAL | isolated delivery PASS; production test send pending (§4.8) |
 | 19 | Automatic notification retry | PASS (isolated, §A.1); GitHub retry green on Vercel | — |
-| 20 | Automatic Supabase keepalive | PASS on Vercel (34 → 38 → 41 over scheduled runs); Hostinger cron NOT TESTED | doc 08 §6 |
+| 20 | Automatic Supabase keepalive | **PASS on Hostinger cron** (scheduled run 09:10 UTC wrote the heartbeat) + GitHub | doc 24 §3 |
 | 21 | GitHub backup keepalive | PASS | scheduled runs green |
 | 22 | Failure alerts work | PARTIAL | false greens removed (§A.3); exit codes proven; a real GitHub failure email not yet observed |
 | 23 | Database backup verified | **PASS** (off-site copy: owner confirmed stored and verified, 2026-11-30) | fresh production dump restore-tested, 36/36 tables equal (doc 23 §2); owner moves the encrypted file (§4.5a) |
 | 24 | Storage backup verified | **PASS** | `cms-media` 1/1 object size-verified; 964/964 Shopify-hosted product images with sha256 (doc 23 §2) |
 | 25 | DNS moved correctly | NOT AUTHORISED | §4.9 |
-| 26 | SSL valid | NOT TESTED (Hostinger) | LB-10 |
+| 26 | SSL valid | **PASS (pre-issued)**: Hostinger serves a valid Let's Encrypt certificate for both names until 2027-01-22 | doc 24 §1 |
 | 27 | Apex → www | PASS (Vercel today; Hostinger bundle runtime) | §A.1 |
 | 28 | Public SEO indexing correct | PASS (Vercel today; bundle runtime) | site-health; §A.1 |
 | 29 | Production sitemap correct | PASS (Vercel today: 279 URLs) | site-health |
@@ -226,7 +257,7 @@ decisions.
 | 31 | CRM unaffected | PASS so far (external probes) | hPanel not seen |
 | 32 | easequran.org unaffected | PASS so far (external probes) | — |
 | 33 | Security regression tests pass | PASS | 70 unit test files; isolated COD 31/32 (the 1 is expected) |
-| 34 | Responsive/browser tests pass | PASS (isolated, earlier runs) / NOT TESTED on Hostinger production | — |
+| 34 | Responsive/browser tests pass | **PASS** | Full isolated suite on `main` `3b84263` (2026-11-30, webpack build, local DB): 300/305 on the first pass, 1.2 h on a loaded machine. Media rights, inventory desk, staff invitations and COD ledger passed on rerun (load flakiness). Owner acceptance steps 23–27: test fixed (own 180 s budget; badge check scoped to the product's own badge, since the Featured preset adds badges to other cards), then 9/9 on a fresh DB. Hostinger production: Playwright parity desktop + mobile (doc 24 §2). |
 | 35 | No new major performance regression | NOT TESTED | needs the production domain + hPanel |
 | 36 | Rollback proven | PARTIAL | documented; staging env revert proven; DNS rollback untested by design |
 | 37 | Client owner can administer the store | NOT TESTED (on Hostinger) | doc 36 walkthrough |

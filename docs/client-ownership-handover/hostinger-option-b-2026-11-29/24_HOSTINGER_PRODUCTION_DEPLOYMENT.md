@@ -1,0 +1,108 @@
+# 24 — Hostinger production deployment and status report (2026-11-30)
+
+> Two separate milestones (owner decision, 2026-11-30):
+> - **A. Fully operational Hostinger ecommerce production**: this document.
+> - **B. Client Supabase ownership transfer**: **DEFERRED BY OWNER** (doc 23 §6). Not a launch gate.
+
+## 1. What now exists on Hostinger (client's account, Business plan)
+
+| Item | Value |
+|---|---|
+| Website | `laptopshub.pk` (serves `www.laptopshub.pk` too), Node.js app type "other", entry `server.js`, created 2026-11-30 08:33 UTC. It is distinct from staging and from the CRM. |
+| Deployed bundle | `main` `3b84263`, built off-server in AlmaLinux 8 (glibc 2.28, Node 22.23.5, Next 16.4.5). Zip sha256 `c643624891d37ca4f6ffc597253bb5315e87b03e0282822775d31a832edee75f`, tree sha256 `50f6d594…edfc`, 2,804 files. Path B deploy, Hostinger build `01a22ba4…`, "Deployment completed in 3.9s". |
+| Secret scan | 2,805 files scanned against the real service-key and cron-secret values: 0 hits. No `.env` files. |
+| Build env (public values only) | `APP_DEPLOY_ENV=production`, `SITE_URL` and `NEXT_PUBLIC_SITE_URL` = `https://www.laptopshub.pk`, the production Supabase URL and anon key, `NEXT_PUBLIC_COD_CHECKOUT_ENABLED=true`, `NEXT_TELEMETRY_DISABLED=1`. Preflight `--phase build`: **13/13 PASS**. |
+| Runtime env (hPanel; one full replace from a private file) | the build values + `SUPABASE_SERVICE_ROLE_KEY` (from the Supabase CLI, same project) + `CRON_SECRET` (new, 64 hex, Hostinger-only). **`COD_CHECKOUT_ENABLED` is absent**, so the server refuses orders until cut-over. Names verified with `list-environment-variables` (9). |
+| Missing runtime values | `RESEND_API_KEY`, `STORE_FROM_EMAIL`, `STORE_NOTIFY_EMAIL`. Vercel stores them as Sensitive (unreadable by anyone), so the owner provides them (§5). Preflight `--phase prelive` fails on exactly these 3. |
+| Private files (workstation only, never committed) | `D:\LaptopsHub-Backups\secrets\lh-prod-build.env`, `lh-prod-runtime.env`. Every later env save must start from `lh-prod-runtime.env` (full-replace rule, doc 05 §6). |
+| Certificate | Hostinger already serves a **valid Let's Encrypt certificate for `laptopshub.pk` and `www.laptopshub.pk`**, until 2027-01-22. Lifetime SSL, auto-renewed; CAA allows Let's Encrypt. Checked with `openssl s_client` and strict `curl`. **LB-10 cleared before cut-over.** |
+
+## 2. Runtime evidence (Hostinger production, reached at the server IP; live DNS untouched)
+
+| Check | Result |
+|---|---|
+| Key pages: `/`, laptops collection, search, shipping, `/admin/login`, `/track-order`, sitemap, robots | all 200, 0.4–2.2 s |
+| Launch mode | `index, follow`, canonical `https://www.laptopshub.pk`, no coming-soon text |
+| HSTS | `max-age=63072000` |
+| Apex | `https://laptopshub.pk/collections/laptops?page=2` → 308 → `https://www.laptopshub.pk/collections/laptops?page=2` |
+| Sitemap | 279 URLs. **All 279 fetched on Hostinger: 279 × 200.** Fetched one at a time with a CRM guard. |
+| Parity with Vercel (Playwright, desktop 1366 + Pixel 7) | 11 pages × 2 devices: same status, title, canonical, robots, header/footer link counts and section headings. Home: 21 = 21 products after a full scroll. Sampled products/collections/pages: identical title and H1. No horizontal overflow, no broken images. |
+| COD order API | **403 `checkout_disabled`** (server flag absent, as intended before cut-over) |
+| Admin without a session | `/admin`, orders, products, settings → 307 to `/admin/login`. Admin APIs → 401/404/405. |
+| Origin pinning | cross-origin `POST /api/contact` → 403 |
+| RLS via the public key | `orders`, `admin_memberships`, `notification_outbox`, `system_keepalive`, `order_addresses` → 42501. `rpc/touch_keepalive` → permission denied. |
+| Cron auth | wrong secret → 401 |
+| Real heartbeat | `outcome=touched` 45 → 46 (manual), 47 (notifications cron) |
+
+## 3. Schedulers (keepalive no longer depends on Vercel)
+
+| Scheduler | What | Status |
+|---|---|---|
+| **Hostinger cron** `5DuBlfHYoD` | `*/30`: `GET /api/cron/keepalive?source=hostinger-cron` | created 09:02 UTC |
+| **Hostinger cron** `YhXqQusivB` | `*/10`: `GET /api/cron/notifications?source=hostinger` (also touches the heartbeat) | **scheduled run observed: 09:10:00 output `ok`; the database shows `previous_source = hostinger-notifications-cron:hostinger` at 09:10:03 UTC.** |
+| GitHub `supabase-keepalive` | 4×/day, fails unless `outcome=touched` (doc 08 §7) | unchanged; hits `www` (Vercel until cut-over) |
+| GitHub `notification-retry` | safety net (runs every 6–9 h in practice) | unchanged |
+| GitHub `site-health` | hourly uptime / SEO / certificate / CRM check | unchanged |
+| Vercel daily cron | `/api/cron/notifications` on the Vercel deployment | **kept until the Hostinger schedulers are proven after cut-over** (doc 08 §5) |
+
+**Cron mechanics:**
+- The jobs call their own site at the server IP: `curl --resolve www.laptopshub.pk:443:<server IP>`. They work
+  before and after the DNS switch.
+- They read the `Authorization` header from `$HOME/.lh-cron-auth` (mode 600, outside `public_html`), written once
+  by a self-deleting bootstrap job. No cron command contains the secret.
+- crontab treats `%` as a newline: never put `%` in a Hostinger cron command (the first attempt failed with 401
+  for this reason; fixed).
+- `curl -f` makes a non-2xx a failed run. The endpoint itself emails the keepalive-failure alert once email is
+  configured. GitHub's staleness alarm catches a stopped Hostinger cron.
+- **After cut-over:** set the repository variable `KEEPALIVE_MAX_GAP_HOURS=2` and the repository secret
+  `CRON_SECRET` to the Hostinger value (from `lh-prod-runtime.env`; `gh secret set` reads it from a file). The
+  GitHub monitors then authenticate against Hostinger.
+
+**Duplicate workers:** every outbox row is claimed by the `claim_notifications` RPC, so a Vercel run and a Hostinger
+run can overlap without sending twice (runtime-proven earlier: 16 orders → 16 alerts). Until email is configured on
+Hostinger, its outbox step returns `configured:false` before claiming anything.
+
+**Supabase Free:** the keepalive reduces the inactivity-pause risk; it cannot guarantee the project never pauses
+(LB-15).
+
+## 4. Capacity observations during this work
+
+- **CRM latency with nothing of ours running:** p50 1.17 s, max **3.4 s** (24 samples, 09:1x UTC). Its own spikes
+  above 3 s are normal.
+- The sitemap pass at about 1 request/s and at 0.4 request/s each saw one CRM sample at 3.1 s: within that
+  baseline. The last 69 URLs, with a baseline-calibrated guard: CRM max 1.7 s. easequran.org stayed at 0.9–1.3 s.
+- **Watch item:** product pages are rendered per request (`Cache-Control: private, no-store`). Real traffic peaks
+  remain unproven (LB-09). After cut-over, check hPanel Resource usage daily for the first week.
+  - Abort threshold: sustained CPU above 70 %, any process or memory fault, or CRM p50 above 3 s for 15 minutes.
+  - Then roll back (§6).
+
+## 5. Exact owner approvals still needed (only these)
+
+1. **Email values:**
+   - Put `RESEND_API_KEY`, `STORE_FROM_EMAIL` and `STORE_NOTIFY_EMAIL` (the same values as on Vercel, or a new
+     Resend key) into `D:\LaptopsHub-Backups\secrets\owner-email.env`, one `NAME=value` per line, and say "email
+     file ready".
+   - Engineering then merges them into the runtime file, runs the preflight and saves the full set once. It then
+     sends **one** admin "Send test" to the staff recipient and confirms Resend accepted it and the mailbox
+     received it.
+2. **Cut-over approval.** Engineering does it when you say "approved, cut over now":
+   - In Vercel DNS, add `A @ 45.130.228.253` and `A www 45.130.228.253` (TTL 60). Nothing else changes: the CRM,
+     the Resend `send.` records, the Google verification TXT and the CAA records stay.
+   - Verify DNS, the certificate, HSTS, the apex 308 and the home page from outside.
+   - Set `COD_CHECKOUT_ENABLED=true` (full env save; preflight `--phase live`). Check that `/api/checkout/cod`
+     returns 400 (validation), not 403.
+   - Switch the GitHub secret and variable (§3). Run the 3 GitHub monitors once.
+   - Rollback: delete the two A records; Vercel serves again within the TTL.
+3. **First genuine order + walkthrough** (docs 37 and 36): you place or supervise it after cut-over. Delivery and
+   cash are recorded only when they really happen.
+
+## 6. Rollback
+
+| Situation | Action | Time |
+|---|---|---|
+| Any failed check right after cut-over | delete the 2 A records in Vercel DNS; `www` falls back to Vercel's defaults | TTL (60 s) + caches |
+| Bad Hostinger release | re-deploy the previous zip (path B, 9 s); a failed build never replaces the running one | minutes |
+| Orders taken on Hostinger before a rollback | they live in the same database; Vercel shows them too | none |
+| Never | restore an old database over newer genuine orders (doc 14) | — |
+
+Vercel stays deployable and keeps its env for at least 14 days after cut-over.
