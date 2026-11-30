@@ -2,7 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { emailConfigured, sendEmail } from "@/lib/notify/send-email";
-import { keepaliveGapSeconds } from "@/lib/cron/keepalive-label";
+import { runKeepalive } from "@/lib/cron/keepalive-run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ async function alertKeepaliveFailure(detail: string) {
     to,
     subject: `[Laptops HUB] Supabase keepalive failed (${day})`,
     text:
-      "The Laptops HUB keepalive check could not reach the database.\n\n" +
+      "The Laptops HUB keepalive check could not write its database heartbeat.\n\n" +
       `Detail: ${detail.slice(0, 400)}\n\n` +
       "If the Supabase Free project is paused, resume it from the Supabase dashboard " +
       "(project xvmmjkrkgznnakcobmww), then verify home + /admin/login.\n" +
@@ -28,6 +28,8 @@ async function alertKeepaliveFailure(detail: string) {
 /**
  * Lightweight genuine database activity for Supabase Free inactivity protection.
  * Requires Authorization: Bearer $CRON_SECRET (same as notification cron).
+ * 200 only when the heartbeat row was written and its counter advanced (`outcome: "touched"`); every other outcome
+ * (read-only fallback, unverified touch, unreachable database, missing credentials) is 503 so no monitor reports green.
  * Does NOT guarantee the project will never pause — only reduces inactivity risk.
  */
 export async function GET(request: Request) {
@@ -39,49 +41,31 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const source = new URL(request.url).searchParams.get("source") || "cron";
-  const sb = createServiceClient();
+  const source = (new URL(request.url).searchParams.get("source") || "cron").slice(0, 80);
+  let sb: ReturnType<typeof createServiceClient> | null = null;
+  const client = () => (sb ??= createServiceClient());
 
-  // The previous touch (by any scheduler), read first so callers can alarm on a stale gap (doc 08 §6).
-  const { data: prev } = await sb.from("system_keepalive").select("last_ping_at, last_source").eq("id", 1).maybeSingle();
-  const previous = {
-    previous_ping_at: (prev?.last_ping_at as string | undefined) ?? null,
-    previous_source: (prev?.last_source as string | undefined) ?? null,
-    gap_seconds: keepaliveGapSeconds(prev?.last_ping_at as string | undefined),
-  };
-
-  // Prefer the dedicated keepalive RPC (migration 20261123120000). Fall back to a tiny indexed read.
-  const { data: touched, error: touchErr } = await sb.rpc("touch_keepalive", { p_source: source.slice(0, 80) });
-  if (!touchErr && touched) {
-    return NextResponse.json(
-      { ok: true, mode: "touch_keepalive", ...((touched as object) || {}), ...previous },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  const { data, error } = await sb.from("store_settings").select("key").limit(1);
-  if (error) {
-    const alert = await alertKeepaliveFailure(error.message || touchErr?.message || "db_unreachable");
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "db_unreachable",
-        detail: error.message,
-        touchError: touchErr?.message ?? null,
-        alert,
-      },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  return NextResponse.json(
-    {
-      ok: true,
-      mode: "store_settings_read",
-      rows: data?.length ?? 0,
-      touchError: touchErr?.message ?? null,
-      at: new Date().toISOString(),
+  const report = await runKeepalive({
+    readPrevious: async () => {
+      const { data } = await client()
+        .from("system_keepalive")
+        .select("last_ping_at, last_source, ping_count")
+        .eq("id", 1)
+        .maybeSingle();
+      return data;
     },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+    touch: async () => {
+      const { data, error } = await client().rpc("touch_keepalive", { p_source: source });
+      return { data, error };
+    },
+    fallbackRead: async () => {
+      const { error } = await client().from("store_settings").select("key").limit(1);
+      return { error };
+    },
+  });
+
+  if (report.ok) return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
+
+  const alert = report.outcome === "missing_credentials" ? null : await alertKeepaliveFailure(`${report.outcome}: ${report.error}`);
+  return NextResponse.json({ ...report, alert }, { status: 503, headers: { "Cache-Control": "no-store" } });
 }
