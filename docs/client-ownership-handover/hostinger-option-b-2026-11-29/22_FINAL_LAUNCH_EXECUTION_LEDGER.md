@@ -3,17 +3,23 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~02:45 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~07:30 UTC, Claude Opus 5.5)
 
-- **Verdict now: NO-GO — NOT SAFE TO LAUNCH.** Engineering is ready. The open gates belong to the owner (§4):
-  hPanel capacity evidence, host decision, merge approval, Supabase transfer, production secrets, DNS approval,
-  genuine first order.
-- **Code:** PR #117 (draft) on `migration/hostinger-option-b-2026-11-29`, head `873c196` + this ledger fix; all checks (quality, Vercel)
-  green on `873c196`.
-  - `main` = `e2f07e2`; production is still on Vercel, untouched.
-- **Exact next action (engineering):** nothing safe is left without the owner. Wait for §4 answers, then start
-  §1 Phase E in order.
-- **Exact next action (owner):** §4, items 1–3 first (hPanel, host decision, merge).
+- **Verdict now: C — RELEASE BLOCKED (owner-dependent).** No engineering defect is open. Every remaining gate needs
+  an owner action from §4: merge approval, Supabase transfer, production secrets, DNS/TLS approval, live-order
+  go-ahead, first genuine order, walkthrough.
+- **Code:** PR #117 (draft), head `fb75826` (+ docs). Checks green on `fb75826`: quality and the Vercel preview build.
+  - The Hostinger EL8 bundle of `fb75826` built in 473 s (sha256 `b3c4f5f1…3686`, clean tree, no `.env`/`.sql`).
+  - `main` = `e2f07e2`. Production is still on Vercel, untouched.
+- **Done this session:**
+  - review findings A and B fixed (§A.3);
+  - fresh production backup taken, encrypted and restore-verified (doc 23);
+  - checkout gates re-read from it (§C).
+- **Exact next action (engineering):** on the owner's merge approval, merge #117, then:
+  - watch `main` CI and the Vercel deploy;
+  - run one manual `supabase-keepalive` run and expect `outcome=touched`;
+  - run one `notification-retry` run.
+- **Exact next action (owner):** §4, items 3, 4 and 5a (merge, Supabase organisation, move the backup off-site).
 
 ## 1. Phases
 
@@ -28,7 +34,7 @@
 | `93020fb` | `X-Robots-Tag: noindex, nofollow` on any non-canonical host in self-hosted production (the temporary `*.hostingersite.com` name never becomes a duplicate indexed site) | unit `canonical-host`; runtime §A.2 |
 | `3a61278` | Hourly `site-health` workflow + `scripts/monitor/site-health.mjs` | live production 10/10 PASS; staging 4 FAIL → exit 1 (alarm proven) |
 
-Checks on every commit: `tsc` 0 errors, `eslint` 0, `npm run test:unit` all pass (70 unit test files).
+Checks on every commit: `tsc` 0 errors, `eslint` 0, `npm run test:unit` all pass (71 unit test files since `fb75826`).
 
 **What PR #117 changes on Vercel:** the build (`next build`, Turbopack) is unchanged, `NEXT_OUTPUT=standalone` is
 opt-in, and every self-hosted rule needs `APP_DEPLOY_ENV`, which Vercel never sets. Vercel-visible changes are
@@ -36,6 +42,25 @@ limited to:
 - `Secure` on auth cookies (HTTPS anyway);
 - the keepalive response gains three fields;
 - the notifications cron's keepalive label adds `:source` when one is passed.
+
+#### A.3 Review findings A and B — commit `fb75826` (2026-11-30)
+
+| Finding | Fix | Evidence |
+|---|---|---|
+| **A — false-green keepalive.** If `touch_keepalive` failed but a fallback read worked, the endpoint returned 200 `ok:true`. | `src/lib/cron/keepalive-run.ts`: 200 only for `outcome=touched` (heartbeat written and `ping_count` advanced past the previous value). Every other outcome is 503: `read_only_fallback`, `touch_unverified`, `db_unreachable`, `missing_credentials`. The failure alert email still fires. The notifications cron returns 207 when its heartbeat fails. | **Unit:** `keepalive-run` (success, RPC failure + read OK, counter not advanced, unreachable, missing key, first touch). **Real route on the local DB:** wrong secret 401; correct secret 200 `touched` 9→10; missing key 503 `missing_credentials`; no `CRON_SECRET` 503. With EXECUTE revoked on the RPC (local only, restored after): **503 `read_only_fallback`**, the old false green. **Bundle `fb75826` in EL8, database unreachable:** keepalive 503 `db_unreachable`, notifications 207. |
+| **B — false-green notification retry.** A missing `CRON_SECRET` exited 0; missing email configuration was a warning. | Verdicts moved to `scripts/monitor/cron-verdict.mjs` (unit tested). Both workflows call it. A failed run makes GitHub email the alert. It fails on: missing repo secret, 401, host `cron_disabled` 503, `configured:false` (no Resend/sender/recipient), a failed send, a 207 partial run (outbox error or heartbeat failure), and needs-attention items (hourly). Keepalive fails unless `outcome=touched`/`verified`, or when stale. A deliberate off is explicit only: repository variables `NOTIFY_MONITOR_DISABLED` / `KEEPALIVE_MONITOR_DISABLED` = `true`. | Unit (10 notification + 7 keepalive verdict cases). CLI exit codes checked: missing secret → 1, unconfigured email → 1, old false-green body → 1, disabled → 0. |
+
+**Unchanged:**
+- token protection;
+- duplicate prevention (outbox idempotency keys; earlier runtime proof: 16 orders → 16 alerts, retry delivered
+  exactly once, §A.1).
+
+**On Vercel:** the keepalive response shape changes, and the workflows on `main` expect the new shape. A scheduled
+run that starts in the 1–2 minutes before the Vercel deploy finishes can fail once (one alert email). The next run
+recovers.
+
+**Observed:** GitHub runs the `*/15` retry schedule only every 6–9 h (last 30 runs, 20–30 Nov). It is a safety net,
+not the primary retry. The primary retry is the Hostinger cron (doc 08), plus `after()` on each order.
 
 #### A.1 Runtime proof — bundle `8b53acc` (2026-11-30)
 
@@ -98,12 +123,12 @@ every limit; this is not proof of peak commercial capacity.
 |---|---|---|---|
 | 1 | `NEXT_PUBLIC_COD_CHECKOUT_ENABLED` | set (name verified; value not read) | `true` in the build env (preflight enforces) |
 | 2 | `COD_CHECKOUT_ENABLED` | set | absent on the temporary domain, `true` at cut-over (doc 21 §3b) |
-| 3 | `store_settings.cod_checkout.enabled` | `true`, per the last independent read-only check (owner's brief) | unchanged: same database |
-| 4 | Active shipping zones | 1 active (same check) | unchanged |
+| 3 | `store_settings.cod_checkout.enabled` | **`true`** (fresh dump 2026-11-30) | unchanged: same database |
+| 4 | Active shipping zones | **1 active**: "All Over PK", 7 provinces, delivery Rs 360 + COD fee Rs 50 (fresh dump) | unchanged; the migration changes no fee |
 | 5 | Mandatory policies published | **PASS, re-verified 2026-11-30**: `/pages/shipping`, `returns`, `warranty`, `privacy`, `terms` all 200, indexable, no pending text | unchanged |
-| 6 | Purchasable catalog | 228 purchasable variants (same check) | unchanged |
+| 6 | Purchasable catalog | 234 products / 235 variants (fresh dump; 228 purchasable at the last independent check) | unchanged |
 | 7 | Notification transport | `RESEND_API_KEY`, `STORE_FROM_EMAIL`, `STORE_NOTIFY_EMAIL` set | same values (owner enters) |
-| 8 | Active owner/admin | per the walkthrough evidence | unchanged |
+| 8 | Active owner/admin | **2 active** (owner + admin; fresh dump) | unchanged |
 
 - Gates 3, 4, 6 and 8 were **not re-read this session**. Engineering has no production SQL access without the
   owner's credentials, and does not use the CLI's stored token for ad-hoc SQL.
@@ -149,6 +174,8 @@ Vercel stays deployable for 14 days (doc 14).
 | LB-12 | P2 | HttpOnly | Auth cookies readable by page JS | the browser sign-in client needs them | accepted; SameSite=Lax + origin check; no third-party admin scripts | doc 11 U6 | — | **ACCEPTED** |
 | LB-13 | P3 | Docs | `touched_at` in docs; Vercel `SITE_URL` "probably unset" | stale notes | corrected (doc 08 §6, doc 21, doc 05) | — | eng | **PASS** |
 | LB-14 | P2 | GitHub schedules | Disabled after 60 days without repository activity | GitHub policy | Hostinger cron is primary; re-enable on GitHub's warning email | doc 08 §6 | owner | **ACCEPTED** (documented) |
+| LB-16 | P1 | Monitoring | Keepalive / notification monitors could report green while broken | fallback read counted as success; missing secret/email = skip | `keepalive-run.ts`, `cron-verdict.mjs` | unit + real route + bundle (§A.3) | eng | **PASS** (live after merge) |
+| LB-17 | P2 | Catalogue media | All 964 product images on `cdn.shopify.com` | imported from Shopify | backed up (doc 23); migrate to `cms-media` = owner decision D-B8 | — | owner | **OPEN** (not launch-blocking while Shopify files exist) |
 | LB-15 | P0 | Supabase Free | Inactivity pause still possible despite keepalive | provider policy | best-effort keepalive + alarm; a paid plan removes it (owner decision) | doc 08 §6 | owner | **DISCLOSED** |
 
 No unresolved P0 defect exists in the code. The open P0 items (LB-10, LB-15) are infrastructure or provider
@@ -158,8 +185,8 @@ decisions.
 
 | # | Gate | Status | Evidence |
 |---|---|---|---|
-| 1 | PR #117 reviewed, merged | **PARTIAL** | reviewed, CI green; merge needs owner approval (§4.3) |
-| 2 | Production build green | PASS (Vercel `main`, PR previews) / NOT TESTED (Hostinger production bundle) | CI; §A.1 |
+| 1 | PR #117 reviewed, merged | **PARTIAL** | review findings A+B fixed (§A.3); CI green on `fb75826`; merge needs owner approval (§4.3) |
+| 2 | Production build green | PASS (Vercel `main` + PR preview on `fb75826`; Hostinger EL8 bundle of `fb75826`, sha `b3c4f5f1…`) / production-env bundle NOT BUILT (needs §4.6 public values only) | CI; §A.3 |
 | 3 | Hostinger capacity acceptable | **PARTIAL** | headroom confirmed, peak unproven (LB-09, doc 20 §5) |
 | 4 | Real Hostinger production app deployed | NOT TESTED | needs §4 |
 | 5 | Public launch mode correct | PARTIAL | bundle runtime PASS (§A.1); production domain NOT TESTED |
@@ -171,17 +198,17 @@ decisions.
 | 11 | Storage and product media | PARTIAL | staging images OK (doc 04); bucket copy on transfer day |
 | 12 | COD browser checkout enabled | PASS (Vercel today); Hostinger: in the bundle (§A.1) | — |
 | 13 | COD server API enabled | PASS (Vercel today); Hostinger: procedure proven | doc 21 §3b |
-| 14 | DB COD setting enabled | PASS per the last independent read | §C |
+| 14 | DB COD setting enabled | **PASS** | fresh dump 2026-11-30 (§C) |
 | 15 | Shipping quotes accurate | PASS (isolated, served/unserved); production NOT RE-TESTED | §A.1 |
 | 16 | Mandatory policies published | **PASS** | 5 pages, 2026-11-30 |
-| 17 | Catalog purchasable | PASS per the last independent read (228) | §C |
+| 17 | Catalog purchasable | PASS | 235 variants in the fresh dump; 228 purchasable at the last evaluator run |
 | 18 | Notification email works | PARTIAL | isolated delivery PASS; production test send pending (§4.8) |
 | 19 | Automatic notification retry | PASS (isolated, §A.1); GitHub retry green on Vercel | — |
 | 20 | Automatic Supabase keepalive | PASS on Vercel (34 → 38 → 41 over scheduled runs); Hostinger cron NOT TESTED | doc 08 §6 |
 | 21 | GitHub backup keepalive | PASS | scheduled runs green |
-| 22 | Failure alerts work | PARTIAL | alarms proven by dry-run/exit codes; a real GitHub failure email is not yet observed |
-| 23 | Database backup verified | PARTIAL | procedure rehearsed PASS; real dump on transfer day |
-| 24 | Storage backup verified | NOT TESTED | transfer day |
+| 22 | Failure alerts work | PARTIAL | false greens removed (§A.3); exit codes proven; a real GitHub failure email not yet observed |
+| 23 | Database backup verified | **PASS** (off-site copy PARTIAL) | fresh production dump restore-tested, 36/36 tables equal (doc 23 §2); owner moves the encrypted file (§4.5a) |
+| 24 | Storage backup verified | **PASS** | `cms-media` 1/1 object size-verified; 964/964 Shopify-hosted product images with sha256 (doc 23 §2) |
 | 25 | DNS moved correctly | NOT AUTHORISED | §4.9 |
 | 26 | SSL valid | NOT TESTED (Hostinger) | LB-10 |
 | 27 | Apex → www | PASS (Vercel today; Hostinger bundle runtime) | §A.1 |
@@ -218,8 +245,14 @@ technical gate passes.
 4. **Supabase target organisation.** Confirm the client's organisation exists, you are Owner of both, and its plan
    (Free keeps the pause rule; paid removes it: your decision). The dashboard's transfer page lists any blockers, for
    example connected integrations; read them there.
-5. **Transfer day (doc 06 §3.1 checklist):** the fresh dumps + `cms-media` copy, the restore check, then **you
-   transfer** project `xvmmjkrkgznnakcobmww`. Tell engineering "transferred at HH:MM"; doc 07 checks follow.
+5. **Supabase transfer (doc 23 = SUPABASE_TRANSFER_READY).**
+   a. **Backup off-site:** copy `D:\LaptopsHub-Backups\2026-11-30-pre-transfer\lh-backup-2026-11-30.tar.gpg` to your
+      own storage. Put the passphrase from `D:\LaptopsHub-Backups\KEY-lh-backup-2026-11-30.txt` in your password
+      manager, then delete that KEY file.
+   b. **You transfer** project `xvmmjkrkgznnakcobmww` (doc 23 §3–§4). Tell engineering "transferred at HH:MM"; the
+      doc 23 §4 checks follow at once.
+   c. If more than about 3 days pass before the transfer, engineering takes a new dump on the day (same procedure,
+      about 30 minutes).
 6. **Production secrets.** Enter them in hPanel for the new production site, or keep `lh-prod.env` on your machine
    and run the preflight. Values: Vercel's 10 + `APP_DEPLOY_ENV=production`, `NEXT_PUBLIC_SITE_URL`,
    `NEXT_TELEMETRY_DISABLED=1`; **no** `COD_CHECKOUT_ENABLED` yet (doc 05 §6, doc 21 §1.2).
@@ -234,6 +267,8 @@ technical gate passes.
 10. **Live orders.** Your go-ahead to set `COD_CHECKOUT_ENABLED=true` after the domain checks pass (doc 21 §3b),
     then the supervised first genuine order (doc 37) and the 14-step walkthrough (doc 36).
 11. **Account ownership** (§5): decide which engineer-held accounts move to you.
+12. **Product images (D-B8, optional):** keep them on Shopify's CDN, or approve copying them into Supabase Storage
+    before the Shopify store is closed.
 
 ## 5. Ownership map (who controls what today)
 

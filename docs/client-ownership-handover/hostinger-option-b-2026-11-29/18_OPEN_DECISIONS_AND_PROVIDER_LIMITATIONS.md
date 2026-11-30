@@ -27,3 +27,4 @@
 | D-B5 | DNS location | keep Vercel DNS and change 2 records, or move the nameservers | keep Vercel DNS (doc 13 §2) |
 | D-B6 | Merge draft PR #117 | merge / keep as draft | pushed and open as a **draft**; CI green. Merging changes Vercel's build inputs (config `.mjs`, `@after` files, middleware); the Vercel preview builds it. Owner authorisation required. |
 | D-B7 | Delete the staging website when finished | `hosting websites delete` on the exact staging domain | after the decision |
+| D-B8 | Product images hosted on `cdn.shopify.com` (964 rows) | keep as is / copy into Supabase `cms-media` and rewrite the rows (data change) | images backed up 2026-11-30 (doc 23 §2); owner decides before closing the Shopify store |

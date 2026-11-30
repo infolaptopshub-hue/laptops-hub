@@ -141,3 +141,18 @@ emails that warning, re-enable the workflow from the Actions tab, or push any co
 
 **Not promised:** keepalive lowers the chance of a Supabase Free inactivity pause; it is not a guarantee. A paid plan
 is the provider's way to remove pausing. Keepalive is not a backup (doc 06 §3).
+
+## 7. No false greens (commit `fb75826`, 2026-11-30)
+
+- `/api/cron/keepalive` answers **200 only for `outcome=touched`**: `touch_keepalive` wrote the row and `ping_count`
+  rose past the previous value. Every other outcome is 503 with its `outcome`:
+  - `read_only_fallback`, `touch_unverified`, `db_unreachable`: the alert email fires;
+  - `missing_credentials`: no alert email.
+- Both GitHub workflows judge the response with `scripts/monitor/cron-verdict.mjs`.
+  - A missing `CRON_SECRET`, a 401, missing production email configuration, a failed send or a partial run **fails
+    the run**. GitHub then emails the repository owner.
+  - Deliberately inactive (staging, or email intentionally off): set the repository variable
+    `NOTIFY_MONITOR_DISABLED` or `KEEPALIVE_MONITOR_DISABLED` to `true`.
+- **GitHub delay, observed:** the `*/15` retry schedule ran every 6–9 h (30 runs, 20–30 Nov). GitHub is a safety net.
+  The Hostinger cron job (every 30 min, §2) is the primary scheduler for both endpoints. After it is live, set
+  `KEEPALIVE_MAX_GAP_HOURS=2`.
