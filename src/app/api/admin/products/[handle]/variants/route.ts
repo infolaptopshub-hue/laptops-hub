@@ -216,6 +216,12 @@ async function handlePUT(request: Request, ctx: Ctx) {
             : false,
         option_values: optionValues,
         position: row.position ?? i + 1,
+        // Decided again under the row lock in sync_product_variants: an order placed after the checks above is kept
+        // (unedited count) or makes the save fail with stale_quantity (edited count).
+        ...(row.id && liveQty.has(row.id) ? { keep_quantity: true } : {}),
+        ...(row.id && !liveQty.has(row.id) && stored.get(row.id)?.inventory_mode === "tracked" && row.inventoryMode === "tracked"
+          ? { expected_quantity_on_hand: row.expectedQuantityOnHand ?? Number(stored.get(row.id)?.quantity_on_hand ?? 0) }
+          : {}),
       };
     });
 
@@ -232,6 +238,19 @@ async function handlePUT(request: Request, ctx: Ctx) {
     if (error) {
       const msg = error.message || "variant_sync_failed";
       let status = 500;
+      if (/^stale_quantity/.test(msg)) {
+        const [variantId, qty] = String(error.details || "").split(":");
+        const row = variantId ? stored.get(variantId) : undefined;
+        return NextResponse.json(
+          {
+            error: "stale_quantity",
+            message: `${inventoryProblemMessage("stale_quantity")}${row ? ` "${row.title}" now has ${qty}.` : ""} Nothing was saved.`,
+            variantId: variantId || null,
+            currentQuantity: qty === undefined || qty === "" ? null : Number(qty),
+          },
+          { status: 409 },
+        );
+      }
       if (/forbidden/i.test(msg)) status = 403;
       else if (/not_found/i.test(msg)) status = 404;
       else if (/validation|duplicate|cross_product|invalid/i.test(msg)) status = 400;
