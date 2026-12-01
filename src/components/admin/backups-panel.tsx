@@ -75,7 +75,7 @@ export function BackupsPanel({ canRestore }: { canRestore: boolean }) {
       const res = await fetch("/api/admin/backups", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label: `Manual backup ${new Date().toLocaleString("en-PK")}` }),
+        body: JSON.stringify({ label: `Manual backup ${new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}` }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -127,7 +127,7 @@ export function BackupsPanel({ canRestore }: { canRestore: boolean }) {
         Last successful CMS snapshot:{" "}
         {last ? (
           <strong>
-            {new Date(last.created_at).toLocaleString("en-PK")} · {fmtBytes(last.payload_bytes)} · {last.status}
+            {new Date(last.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · {fmtBytes(last.payload_bytes)} · {last.status}
           </strong>
         ) : (
           <strong>None yet</strong>
@@ -156,7 +156,7 @@ export function BackupsPanel({ canRestore }: { canRestore: boolean }) {
               <div>
                 <p className="font-semibold">{r.label}</p>
                 <p className="text-xs text-[var(--adm-ink-2)]">
-                  {new Date(r.created_at).toLocaleString("en-PK")} · {r.kind} · {r.status} · {fmtBytes(r.payload_bytes)}
+                  {new Date(r.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · {r.kind} · {r.status} · {fmtBytes(r.payload_bytes)}
                 </p>
               </div>
               {canRestore && r.status === "valid" ? (

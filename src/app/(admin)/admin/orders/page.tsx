@@ -152,7 +152,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                 {o.customer_name}
                 {o.customer_phone_e164 ? ` · ${o.customer_phone_e164}` : ""}
               </p>
-              <p className="adm-mobile-card__meta">{new Date(o.created_at).toLocaleString("en-PK")}</p>
+              <p className="adm-mobile-card__meta">{new Date(o.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</p>
               <div className="adm-mobile-card__row">
                 <StatusBadge status={o.status} />
                 <StatusBadge status={o.payment_status} />

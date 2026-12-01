@@ -92,7 +92,7 @@ export function FeaturedFlamePresetPanel({
           <strong className="text-[var(--adm-ink)]" data-testid="flame-enabled">
             {preset.enabled ? "Enabled" : "Disabled"}
           </strong>
-          {preset.installedAt ? ` · installed ${new Date(preset.installedAt).toLocaleString("en-PK")}` : " · not installed yet"}
+          {preset.installedAt ? ` · installed ${new Date(preset.installedAt).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}` : " · not installed yet"}
         </li>
         <li>
           Products with preset badge:{" "}

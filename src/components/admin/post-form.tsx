@@ -307,7 +307,7 @@ export function PostForm({ id, initial }: { id?: string; initial: PostFormValues
                 <div className="min-w-0">
                   <p className="font-medium [overflow-wrap:anywhere]">{r.title}</p>
                   <p className="text-xs text-[var(--adm-ink-2)]">
-                    {new Date(r.created_at).toLocaleString("en-PK")} · {r.status}
+                    {new Date(r.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · {r.status}
                   </p>
                 </div>
                 <button

@@ -40,7 +40,7 @@ export default async function AdminInquiriesPage() {
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-semibold">{i.name}</p>
-                <p className="text-xs text-[var(--adm-ink-2)]">{new Date(i.created_at).toLocaleString("en-PK")}</p>
+                <p className="text-xs text-[var(--adm-ink-2)]">{new Date(i.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</p>
               </div>
               <p className="text-sm font-medium">{i.subject || "(no subject)"}</p>
               <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

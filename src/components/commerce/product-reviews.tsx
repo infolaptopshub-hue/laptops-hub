@@ -39,7 +39,7 @@ export function ProductReviews({ handle, model, data }: { handle: string; model:
                   <Stars value={r.rating} size={14} />
                 </span>
                 <time dateTime={r.date} style={{ fontSize: 12, color: "var(--lh-ink-2)" }}>
-                  {new Date(r.date).toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })}
+                  {new Date(r.date).toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Karachi" })}
                 </time>
               </span>
               {r.title ? <strong style={{ fontSize: 15 }}>{r.title}</strong> : null}

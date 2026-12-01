@@ -107,7 +107,7 @@ export function CodLedger({ orderNumber, entries, canAdjust, available, totalDue
                   ) : null}
                 </div>
                 <div className="text-xs text-[var(--adm-ink-2)]">
-                  {new Date(e.at).toLocaleString("en-PK")} · recorded by {e.by}
+                  {new Date(e.at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · recorded by {e.by}
                   {e.collectorRef ? ` · collector ${e.collectorRef}` : ""}
                 </div>
                 {e.note ? <div className="text-[var(--adm-ink-2)]">{e.note}</div> : null}
@@ -159,7 +159,7 @@ export function CodLedger({ orderNumber, entries, canAdjust, available, totalDue
                   {formatPkr(Math.abs(e.deltaPaisa))}
                 </div>
                 <div className="text-xs text-[var(--adm-ink-2)]">
-                  {new Date(e.at).toLocaleString("en-PK")} · by {e.by}
+                  {new Date(e.at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · by {e.by}
                 </div>
                 <div>Reason: {e.reason}</div>
               </>

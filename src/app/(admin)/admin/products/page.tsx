@@ -286,7 +286,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                         ) : null}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--adm-ink-2)]">
-                        {new Date(p.updated_at).toLocaleDateString("en-PK")}
+                        {new Date(p.updated_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi" })}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link

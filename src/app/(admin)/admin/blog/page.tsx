@@ -158,7 +158,7 @@ export default async function AdminBlogPage({ searchParams }: Props) {
                     {r.author_name ? ` · ${r.author_name}` : ""}
                     {r.category ? ` · ${r.category}` : ""}
                     {" · "}
-                    updated {new Date(r.updated_at).toLocaleDateString("en-PK")}
+                    updated {new Date(r.updated_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi" })}
                   </p>
                 </div>
                 <StatusBadge status={badgeStatus} />
