@@ -118,6 +118,16 @@ Cache"; it has a CAPTCHA, so engineering cannot); (2) if it persists after that,
 athena/apollo answer OpenDNS (AS36692) over IPv4 and IPv6, quoting the DoH rcode 2 evidence. Convergence is
 declared only when OpenDNS answers `45.130.228.253`.
 
+**14:26 UTC readings — confirmed facts:** TCP/53 to athena (172.64.52.164) and apollo (172.64.53.7) answers rcode 0
+→ `45.130.228.253`; apollo also answers over UDP for all 4 names. NS, CAA (`letsencrypt.org`, `sectigo.com`,
+`pki.goog`) and the Google TXT are present. Both nameservers publish AAAA (athena `2606:4700:52::ac40:34a4`, apollo
+`2606:4700:5a::ac40:3507`). Cloudflare, Google and Quad9 resolve all 4 names. No DS and no DNSKEY (DNSSEC off,
+consistent). **OpenDNS DoH still rcode 2 (SERVFAIL) for all 4 names.**
+
+**Suspected (not proven):** athena UDP timeouts and OpenDNS UDP timeouts seen from this workstation come from its
+lossy UDP path; OpenDNS keeps a cached lame-delegation state from the wrong-pair period. IPv6 reachability of the
+nameservers is not testable here. No nameserver change made or recommended.
+
 ## 5. Rollback (new architecture)
 
 1. **Hostinger is authoritative and the site must go back to Vercel:** in hPanel → Domains → laptopshub.pk →

@@ -62,6 +62,14 @@ Earlier note: GitHub scheduled runs remain heavily delayed by GitHub (last sched
 `supabase-keepalive` 09:51 UTC; `site-health` has not yet had a scheduled run). They stay as the **secondary**
 scheduler and as the alarm path; the primary is Hostinger. Outbox: 1 row, `accepted` (no stuck or duplicate rows).
 
+**24 h window closed (2026-12-01):** `ping_count` **296** at 14:00:05 UTC, `last_source` `hostinger-cron` —
++190 since 106 at 2026-11-30 14:50 (≈ 8.2/h against the expected 8/h). Hostinger crons (`*/30` keepalive,
+`*/10` notifications) output `{"output":"ok"}`. Supabase project ACTIVE_HEALTHY. GitHub scheduled runs on
+2026-12-01 all success (keepalive 03:50, site-health 09:34, notification-retry 12:21; delayed by GitHub as usual).
+Outbox: 1 row, `accepted` — no stuck rows, no false success. No Vercel dependency (Hostinger cron runs on the
+server). **Verdict: KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION.** This reduces but cannot
+eliminate the risk of a pause: Supabase Free can still pause under its own policy (§4).
+
 ## 3. Free-plan footprint
 
 About 200 small writes a day to one row, plus outbox reads. Negligible against Free limits; no artificial traffic.

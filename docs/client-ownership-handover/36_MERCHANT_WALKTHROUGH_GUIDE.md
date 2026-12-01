@@ -45,7 +45,8 @@ notes ("was it clear?") tell engineering what to make simpler.
 1. Create a collection. Pick products by hand **or** with a rule.
 2. Change the order of two products. Save.
 3. **Check:** open the collection on the storefront. The products appear in your order.
-4. Delete the collection afterwards, unless you want to keep it.
+4. To delete it afterwards: hide it from the storefront, remove any menu link to it, then use **Danger zone → Delete
+   collection** on its page (type its handle). Products are not changed.
 
 ### 5. Update homepage content — *Online Store (Customize)*
 1. Change one homepage text. Click **Save draft**.
@@ -75,8 +76,9 @@ notes ("was it clear?") tell engineering what to make simpler.
 3. If you made a mistake, record a **correction**. A correction is a new entry; the original stays in the history.
 
 ### 10. Handle an inquiry — *Inquiries*
-1. Open an inquiry. Change its status and add a note.
-2. **Check:** the note is saved.
+1. Open an inquiry. Change its status (New → Being handled → Closed).
+2. **Check:** the count of open inquiries changes and the status stays after a reload. (Inquiries have no notes field;
+   reply to the customer by their preferred contact.)
 
 ### 11. Change contact information — *Settings → Contact & social*
 1. Look at the phone, WhatsApp and address.
@@ -90,8 +92,9 @@ notes ("was it clear?") tell engineering what to make simpler.
 3. Leave customer email as it is, unless you decide to change it.
 
 ### 13. Create and check a backup — *Settings → Backups*
-1. Create a backup named `After walkthrough`.
-2. Download it and read its summary.
+1. Click **Create CMS snapshot now** (it is named automatically, e.g. "Manual backup 01/12/2026, 6:46 pm").
+2. **Check:** "Backup created and verified", status `valid`, its size. These snapshots cover settings and content only;
+   the full encrypted database backup is a separate engineering backup (doc 23 §2b).
 3. **Do not restore** on the live store unless you really need to undo something.
 
 ### 14. Edit and restore a theme draft — *Online Store (Customize) → Site-wide text*
