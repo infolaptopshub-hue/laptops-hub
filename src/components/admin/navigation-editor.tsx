@@ -224,7 +224,12 @@ export function NavigationEditor({
   }
 
   const hrefError = (href: string) => (href ? destinationProblem(href) : "Enter where the link goes.");
-  const hint = (href: string) => (destinationProblem(href) ? null : destinationHint(href, availableCollections, availablePages, builtInCollections));
+  // A page customers can see (e.g. a V5 template page such as About, public by its own rules) needs no "not published"
+  // hint, whatever its saved row says: the hint must agree with the storefront's visibility, as the badge does.
+  const hint = (href: string) =>
+    destinationProblem(href) || (/^\/pages\//.test(href) && isLinkPublic(href, visibility))
+      ? null
+      : destinationHint(href, availableCollections, availablePages, builtInCollections);
 
   return (
     <div className="space-y-8" data-testid="navigation-editor" data-version={version}>
