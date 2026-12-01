@@ -36,6 +36,8 @@ type Props = {
   visibility: Visibility;
   availableCollections: { slug: string; title: string }[];
   availablePages: { slug: string; title: string; is_published: boolean; legal_approved: boolean }[];
+  /** Slugs of the built-in V5 collections (core-i5, ram-16gb, …): their pages exist without a saved collection. */
+  builtInCollections?: string[];
   /** Owner/admin only (the server refuses everyone else). */
   canResetDefaults: boolean;
 };
@@ -64,6 +66,7 @@ export function NavigationEditor({
   visibility,
   availableCollections,
   availablePages,
+  builtInCollections = [],
   canResetDefaults,
 }: Props) {
   const router = useRouter();
@@ -221,7 +224,7 @@ export function NavigationEditor({
   }
 
   const hrefError = (href: string) => (href ? destinationProblem(href) : "Enter where the link goes.");
-  const hint = (href: string) => (destinationProblem(href) ? null : destinationHint(href, availableCollections, availablePages));
+  const hint = (href: string) => (destinationProblem(href) ? null : destinationHint(href, availableCollections, availablePages, builtInCollections));
 
   return (
     <div className="space-y-8" data-testid="navigation-editor" data-version={version}>
