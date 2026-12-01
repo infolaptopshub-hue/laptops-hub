@@ -52,8 +52,13 @@ keepalive) with `last_ping_at` < 15 minutes old. Record the result here.
 | 16:40 | 121 | `hostinger-notifications-cron:hostinger` | during the DNS incident (doc 27 §4a): the Hostinger cron runs on the server, so it did not depend on public DNS |
 | 17:10 | 125 | same | Hostinger cron output for both jobs: `{"output":"ok"}` |
 | 19:20 | 142 | same | +17 in 130 min ≈ the expected 7.7/h |
+| 2026-12-01 07:30 | 243 | `hostinger-cron` | +101 in 12 h 10 min = 8.3/h overnight |
+| 08:10 | 248 | `hostinger-notifications-cron:hostinger` | steady |
 
-GitHub scheduled runs remain heavily delayed by GitHub (last scheduled `notification-retry` 10:39 UTC,
+GitHub scheduled runs (delayed but succeeding overnight): `site-health` 2026-11-30 20:30, `notification-retry` 23:44,
+`supabase-keepalive` 2026-12-01 03:50 — all success.
+
+Earlier note: GitHub scheduled runs remain heavily delayed by GitHub (last scheduled `notification-retry` 10:39 UTC,
 `supabase-keepalive` 09:51 UTC; `site-health` has not yet had a scheduled run). They stay as the **secondary**
 scheduler and as the alarm path; the primary is Hostinger. Outbox: 1 row, `accepted` (no stuck or duplicate rows).
 

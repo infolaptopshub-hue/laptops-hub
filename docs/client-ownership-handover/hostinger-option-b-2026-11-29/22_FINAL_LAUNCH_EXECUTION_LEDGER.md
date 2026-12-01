@@ -3,7 +3,17 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~19:30 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-01 ~09:30 UTC, Claude Opus 5.5)
+
+**2026-12-01 — acceptance closure pass. Read doc 31 first.**
+- Release **`4ebf81e`** live (PR #127 and #128: three merchant-admin defects found in the production walkthrough and
+  fixed; isolated owner-acceptance spec 9/9).
+- Doc 36 steps 1, 3–7 and 14 proven on production with reversible test data (doc 25 §4b). Test data cleaned up.
+- `main` protected; environment `production` requires the owner's approval.
+- DNS: all registry servers on athena/apollo; OpenDNS still returns SERVFAIL (owner cache refresh, doc 27 §4c).
+- Keepalive 248 at 08:10 UTC. The 24 h window closes at 14:00 UTC (doc 28).
+- Still level **B**: the genuine order, the off-site backup and the owner-only walkthrough steps remain (doc 31 §2).
+
 
 **2026-11-30 evening — final certification pass. Read doc 31 first** (verdicts + the single owner action list).
 - Release `57a5808` live (checkout list/savings display, COD abuse limit, `/api/health`, `hostinger-release` workflow).

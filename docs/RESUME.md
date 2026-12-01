@@ -1,5 +1,10 @@
 # Resume here
 
+> **2026-12-01 ~09:30 UTC — acceptance closure pass (Claude Opus 5.5): start at
+> `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`** (verdicts + one owner action list). Release
+> `4ebf81e`; 3 admin defects fixed (PR #127/#128); production walkthrough results in doc 25 §4b; OpenDNS still
+> SERVFAIL (doc 27 §4c); `main` protected + production approval gate. Level B until the genuine order (doc 37).
+>
 > **2026-11-30 ~19:30 UTC — final certification pass (Claude Opus 5.5): start at
 > `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Level B — operational, owner acceptance
 > pending (genuine order doc 26, walkthrough doc 36, backup off-site doc 23 §2b, API token, transfers doc 29/30).

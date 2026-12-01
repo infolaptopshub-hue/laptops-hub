@@ -101,6 +101,23 @@ Hostinger (ping_count 121 → 125 between 16:40 and 17:10).
 Remaining to close: OpenDNS cache expiry, `root-c`/`root-x` publishing athena/apollo, Search Console property still
 verified (owner's Google account), and 7 days stable before the Vercel zone is retired (§5).
 
+### 4c. Follow-up readings (2026-12-01)
+
+| UTC | Evidence |
+|---|---|
+| 07:29 | All 6 PKNIC servers (root-c, -e, -s, -x, -c1, -c2) delegate to **athena/apollo**. Cloudflare, Google, Quad9 resolve apex, `www`, `app`, `www.app` → `45.130.228.253`. TCP/53 to athena and apollo answers. No DS. TLS (Let's Encrypt to 2027-01-22), HSTS, apex 308, canonical, sitemap 279 — PASS |
+| 08:20 | Same public checks PASS (pages 0.7–2.0 s) |
+| 08:25 | **OpenDNS still SERVFAIL for laptopshub.pk only** — DoH `doh.opendns.com` rcode 2 for apex/`www`/`app`, while `pknic.net.pk` resolves (rcode 0). So OpenDNS can reach .pk; it holds a bad state for this one name, most likely a lame-delegation entry cached during the wrong-pair period |
+
+What engineering could not test: IPv6 to athena/apollo (this workstation has no IPv6) and UDP to OpenDNS (this
+network drops it generally; DoH was used instead). No nameserver change is warranted: the delegation is correct and
+consistent everywhere else.
+
+**Owner / support actions (no change to DNS):** (1) submit `laptopshub.pk` at cachecheck.opendns.com ("Refresh
+Cache"; it has a CAPTCHA, so engineering cannot); (2) if it persists after that, ask Hostinger support whether
+athena/apollo answer OpenDNS (AS36692) over IPv4 and IPv6, quoting the DoH rcode 2 evidence. Convergence is
+declared only when OpenDNS answers `45.130.228.253`.
+
 ## 5. Rollback (new architecture)
 
 1. **Hostinger is authoritative and the site must go back to Vercel:** in hPanel → Domains → laptopshub.pk →
