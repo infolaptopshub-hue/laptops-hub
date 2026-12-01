@@ -60,6 +60,31 @@ const deleteSchema = z.object({
   confirmHandle: z.string().min(1),
 });
 
+const VARIANT_COLUMNS = "id, product_id, price_paisa, compare_at_paisa, sku, purchasable, inventory_mode, quantity_on_hand";
+type VariantRow = {
+  id: string;
+  product_id: string;
+  price_paisa: number;
+  compare_at_paisa: number | null;
+  sku: string | null;
+  purchasable: boolean;
+  inventory_mode: string;
+  quantity_on_hand: number | null;
+};
+
+/** The audit "before" keeps the fields it always kept (not the whole row with descriptions). */
+function auditSnapshot(p: Record<string, unknown>) {
+  const { id, handle, title, status, featured, deleted_at, specs } = p;
+  return { id, handle, title, status, featured, deleted_at, specs };
+}
+
+type Writer = Awaited<ReturnType<typeof createAuthorizedStaffWriter>>["supabase"];
+function adjustStock(supabase: Writer, actor: string, variantId: string, amount: number, expected: number) {
+  return supabase.rpc("adjust_inventory", {
+    payload: { variant_id: variantId, mode: "set", amount, reason: "count_correction", actor_user_id: actor, expected_quantity: expected },
+  });
+}
+
 type Ctx = { params: Promise<{ handle: string }> };
 
 async function handlePATCH(request: Request, ctx: Ctx) {
@@ -81,11 +106,7 @@ async function handlePATCH(request: Request, ctx: Ctx) {
       );
     }
 
-    const { data: existing, error: findErr } = await supabase
-      .from("products")
-      .select("id, handle, title, status, featured, deleted_at, specs")
-      .eq("handle", handle)
-      .maybeSingle();
+    const { data: existing, error: findErr } = await supabase.from("products").select("*").eq("handle", handle).maybeSingle();
     if (findErr || !existing) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
@@ -106,7 +127,7 @@ async function handlePATCH(request: Request, ctx: Ctx) {
         action: "product.restore",
         entity_type: "products",
         entity_id: existing.id,
-        before: existing,
+        before: auditSnapshot(existing),
       });
       return NextResponse.json({ ok: true, restored: true }, { headers: { "Cache-Control": "no-store" } });
     }
@@ -126,62 +147,50 @@ async function handlePATCH(request: Request, ctx: Ctx) {
     if (parsed.data.seoDescription !== undefined) productPatch.seo_description = parsed.data.seoDescription;
     if (parsed.data.specs !== undefined) productPatch.specs = applySpecEdit(existing.specs as Record<string, unknown> | null, parsed.data.specs);
 
-    // Stock change on a variant that already tracks stock: validate before writing anything, so a stale count never
-    // leaves a half-saved product. adjust_inventory re-checks atomically below.
-    let stockSet: { variantId: string; amount: number; expected: number } | null = null;
-    if (parsed.data.variantId && typeof parsed.data.quantityOnHand === "number" && parsed.data.inventoryMode !== "untracked") {
-      const { data: cur } = await supabase
-        .from("product_variants")
-        .select("id, product_id, inventory_mode, quantity_on_hand")
-        .eq("id", parsed.data.variantId)
-        .maybeSingle();
-      if (cur && cur.product_id === existing.id && cur.inventory_mode === "tracked") {
-        const current = Number(cur.quantity_on_hand ?? 0);
-        if (parsed.data.quantityOnHand !== current) {
-          if (!INVENTORY_ADJUST_ROLES.includes(staff.role)) {
-            return NextResponse.json({ error: "forbidden", message: inventoryProblemMessage("forbidden") }, { status: 403 });
-          }
-          if (parsed.data.expectedQuantityOnHand !== current) {
-            return NextResponse.json(
-              {
-                error: "stale_quantity",
-                message: `${inventoryProblemMessage("stale_quantity")} Stock is now ${current}. Nothing was saved.`,
-                currentQuantity: current,
-              },
-              { status: 409 },
-            );
-          }
-          stockSet = { variantId: cur.id, amount: parsed.data.quantityOnHand, expected: current };
-        }
-      }
-    }
-
-    if (Object.keys(productPatch).length > 1) {
-      const { error } = await supabase.from("products").update(productPatch).eq("id", existing.id);
-      if (error) {
-        // Strip columns that may not exist until migration is applied
-        const retry = { ...productPatch };
-        delete retry.summary;
-        delete retry.updated_by;
-        const { error: e2 } = await supabase.from("products").update(retry).eq("id", existing.id);
-        if (e2) return NextResponse.json({ error: "server_error", message: "The change could not be saved. Try again." }, { status: 500 });
-      }
-    }
-
+    // 1. Validate the whole operation before writing anything: a refused save changes nothing.
+    let variant: VariantRow | null = null;
     if (parsed.data.variantId) {
-      const { data: variant, error: vErr } = await supabase
+      const { data, error: vErr } = await supabase
         .from("product_variants")
-        .select("id, product_id, price_paisa, purchasable, inventory_mode, quantity_on_hand")
+        .select(VARIANT_COLUMNS)
         .eq("id", parsed.data.variantId)
         .maybeSingle();
-      if (vErr || !variant || variant.product_id !== existing.id) {
+      if (vErr || !data || data.product_id !== existing.id) {
         return NextResponse.json(
-          { error: "variant_mismatch", message: "Variant does not belong to this product." },
+          {
+            error: "variant_mismatch",
+            message: "This product's variants were changed (for example in the variant matrix). Reload the page; nothing was saved.",
+          },
           { status: 400 },
         );
       }
+      variant = data as VariantRow;
+    }
 
-      const variantPatch: Record<string, unknown> = {};
+    // Stock change on a variant that already tracks stock goes through adjust_inventory (ledger + stale check).
+    let stockSet: { variantId: string; amount: number; expected: number } | null = null;
+    if (variant && typeof parsed.data.quantityOnHand === "number" && parsed.data.inventoryMode !== "untracked" && variant.inventory_mode === "tracked") {
+      const current = Number(variant.quantity_on_hand ?? 0);
+      if (parsed.data.quantityOnHand !== current) {
+        if (!INVENTORY_ADJUST_ROLES.includes(staff.role)) {
+          return NextResponse.json({ error: "forbidden", message: inventoryProblemMessage("forbidden") }, { status: 403 });
+        }
+        if (parsed.data.expectedQuantityOnHand !== current) {
+          return NextResponse.json(
+            {
+              error: "stale_quantity",
+              message: `${inventoryProblemMessage("stale_quantity")} Stock is now ${current}. Nothing was saved.`,
+              currentQuantity: current,
+            },
+            { status: 409 },
+          );
+        }
+        stockSet = { variantId: variant.id, amount: parsed.data.quantityOnHand, expected: current };
+      }
+    }
+
+    const variantPatch: Record<string, unknown> = {};
+    if (variant) {
       if (parsed.data.pricePkr !== undefined) {
         const price = pkrMajorToPaisa(parsed.data.pricePkr);
         variantPatch.price_paisa = price;
@@ -189,48 +198,58 @@ async function handlePATCH(request: Request, ctx: Ctx) {
         variantPatch.purchasable = purchasableAfterPrice(Number(variant.price_paisa), price, !!variant.purchasable);
       }
       if (parsed.data.compareAtPkr !== undefined) {
-        variantPatch.compare_at_paisa =
-          parsed.data.compareAtPkr === null ? null : pkrMajorToPaisa(parsed.data.compareAtPkr);
+        variantPatch.compare_at_paisa = parsed.data.compareAtPkr === null ? null : pkrMajorToPaisa(parsed.data.compareAtPkr);
       }
       if (parsed.data.sku !== undefined) variantPatch.sku = parsed.data.sku;
-      // Stock counts: a variant that already tracks stock changes only through adjust_inventory (below). Writing
-      // quantity_on_hand here is limited to switching tracking on (starting count) or off.
-      const wasTracked = variant.inventory_mode === "tracked";
+      // A tracked variant's count changes only through adjust_inventory (stockSet). Writing quantity_on_hand here is
+      // limited to switching tracking on (starting count) or off.
       if (parsed.data.inventoryMode !== undefined && parsed.data.inventoryMode !== variant.inventory_mode) {
         variantPatch.inventory_mode = parsed.data.inventoryMode;
         if (parsed.data.inventoryMode === "untracked") variantPatch.quantity_on_hand = null;
         else if (parsed.data.quantityOnHand !== undefined) variantPatch.quantity_on_hand = parsed.data.quantityOnHand;
       }
+    }
 
-      if (Object.keys(variantPatch).length) {
-        const { error } = await supabase
-          .from("product_variants")
-          .update(variantPatch)
-          .eq("id", variant.id)
-          .eq("product_id", existing.id);
-        if (error) return NextResponse.json({ error: "server_error", message: "The change could not be saved. Try again." }, { status: 500 });
-      }
+    // 2. Write, all or nothing. The stock change goes first: it is the only step that can lose a race (an order placed
+    //    meanwhile), and adjust_inventory refuses it atomically. If a later write fails, the earlier ones are undone.
+    const undo: (() => Promise<unknown>)[] = [];
+    const failed = async (status: number, body: Record<string, unknown>) => {
+      for (const step of undo.reverse()) await step().then(undefined, () => undefined);
+      return NextResponse.json(body, { status });
+    };
 
-      if (stockSet && wasTracked) {
-        const { error } = await supabase.rpc("adjust_inventory", {
-          payload: {
-            variant_id: stockSet.variantId,
-            mode: "set",
-            amount: stockSet.amount,
-            reason: "count_correction",
-            actor_user_id: staff.userId,
-            expected_quantity: stockSet.expected,
-          },
-        });
-        if (error) {
-          const code = (error.message || "").match(/[a-z_]+/)?.[0] ?? "adjust_failed";
-          const known = inventoryProblemMessage(code);
-          return NextResponse.json(
-            { error: known ? code : "adjust_failed", message: `Other changes were saved, but the stock was not changed: ${known ?? "try again."}` },
-            { status: known ? 409 : 500 },
-          );
-        }
+    if (stockSet) {
+      const set = stockSet;
+      const { error } = await adjustStock(supabase, staff.userId, set.variantId, set.amount, set.expected);
+      if (error) {
+        const code = (error.message || "").match(/[a-z_]+/)?.[0] ?? "adjust_failed";
+        const known = inventoryProblemMessage(code);
+        return NextResponse.json(
+          { error: known ? code : "adjust_failed", message: `${known ?? "The stock could not be changed."} Nothing was saved.` },
+          { status: known ? 409 : 500 },
+        );
       }
+      undo.push(() => Promise.resolve(adjustStock(supabase, staff.userId, set.variantId, set.expected, set.amount)));
+    }
+
+    if (variant && Object.keys(variantPatch).length) {
+      const before = Object.fromEntries(Object.keys(variantPatch).map((k) => [k, variant[k as keyof VariantRow] ?? null]));
+      const { error } = await supabase.from("product_variants").update(variantPatch).eq("id", variant.id).eq("product_id", existing.id);
+      if (error) return failed(500, { error: "server_error", message: "The change could not be saved. Nothing was changed; try again." });
+      const id = variant.id;
+      undo.push(() => Promise.resolve(supabase.from("product_variants").update(before).eq("id", id)));
+    }
+
+    if (Object.keys(productPatch).length > 1) {
+      let { error } = await supabase.from("products").update(productPatch).eq("id", existing.id);
+      if (error) {
+        // Strip columns that may not exist until migration is applied
+        const retry = { ...productPatch };
+        delete retry.summary;
+        delete retry.updated_by;
+        ({ error } = await supabase.from("products").update(retry).eq("id", existing.id));
+      }
+      if (error) return failed(500, { error: "server_error", message: "The change could not be saved. Nothing was changed; try again." });
     }
 
     if (parsed.data.status === "active" && existing.status !== "active") await makeSellableOnActivate(supabase, existing.id);
@@ -240,7 +259,7 @@ async function handlePATCH(request: Request, ctx: Ctx) {
       action: "product.patch",
       entity_type: "products",
       entity_id: existing.id,
-      before: existing,
+      before: auditSnapshot(existing),
       after: parsed.data,
     });
 
