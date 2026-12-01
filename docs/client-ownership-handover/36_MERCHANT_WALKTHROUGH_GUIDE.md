@@ -95,7 +95,8 @@ notes ("was it clear?") tell engineering what to make simpler.
 3. **Do not restore** on the live store unless you really need to undo something.
 
 ### 14. Edit and restore a theme draft — *Online Store (Customize) → Site-wide text*
-1. Change one site-wide text. Save draft and preview it.
+1. Change one site-wide text under **Product pages** (that panel has a draft preview; header and footer text show only
+   after you publish). Save draft and preview it.
 2. Discard the draft, or publish and then restore the earlier version.
 
 ## When you finish (5 minutes)

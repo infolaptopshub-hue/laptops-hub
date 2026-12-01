@@ -1,26 +1,26 @@
 {
-  "run": "mwk93jzq",
+  "run": "mx4fc47o",
   "supabase": "http://127.0.0.1:54321",
   "app": "http://127.0.0.1:3001",
   "recoveredFromInterruptedRun": false,
   "step_01": {
     "role": "owner",
-    "email": "iso-owner-1794828017489@lh-test.local"
+    "email": "iso-owner-1796112923395@lh-test.local"
   },
   "step_02": {
-    "productId": "769b726a-f9ab-42d1-a0e1-a88b0964aeeb",
-    "handle": "qa-acceptance-laptop-mwk93jzq",
+    "productId": "fb9e3703-bf86-4137-9ac3-e1c04496a4bb",
+    "handle": "qa-acceptance-laptop-mx4fc47o",
     "status": "draft"
   },
   "step_03": {
     "variants": [
       {
         "title": "16GB",
-        "sku": "QA-ACC-MWK93JZQ-16GB"
+        "sku": "QA-ACC-MX4FC47O-16GB"
       },
       {
         "title": "8GB",
-        "sku": "QA-ACC-MWK93JZQ-8GB"
+        "sku": "QA-ACC-MX4FC47O-8GB"
       }
     ]
   },
@@ -39,22 +39,22 @@
   "step_06": {
     "media": {
       "url": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-hp-lap.webp?v=1792934111",
-      "alt": "QA Acceptance Laptop mwk93jzq front view",
+      "alt": "QA Acceptance Laptop mx4fc47o front view",
       "position": 1,
       "approval": "pending"
     },
     "note": "Rights flag stays 'pending' until the owner approves it (never auto-approved)."
   },
   "step_07": {
-    "collection": "qa-acceptance-mwk93jzq"
+    "collection": "qa-acceptance-mx4fc47o"
   },
   "step_08": {
     "status": "active"
   },
   "step_09": {
-    "pdp": "/products/qa-acceptance-laptop-mwk93jzq",
+    "pdp": "/products/qa-acceptance-laptop-mx4fc47o",
     "collectionShows": [
-      "qa-acceptance-laptop-mwk93jzq"
+      "qa-acceptance-laptop-mx4fc47o"
     ]
   },
   "step_12": {
@@ -67,11 +67,11 @@
     "totalDue": 8545000
   },
   "step_13": {
-    "orderNumber": "LH-261117-A9C8C4"
+    "orderNumber": "LH-261201-BA1B63"
   },
   "step_14": {
     "order": {
-      "id": "8672f94a-4e50-49e3-a428-7a2650376541",
+      "id": "07249d83-cc3c-47ad-9178-49d5fea3221c",
       "status": "placed",
       "payment_status": "unpaid_cod",
       "subtotal_paisa": 8500000,
@@ -81,7 +81,7 @@
     },
     "items": [
       {
-        "variant_id": "9c90c3bb-4b9b-44ee-8ace-b28d99bed849",
+        "variant_id": "26fd2334-5dd7-452e-b768-281b2d60f32f",
         "quantity": 1,
         "unit_price_paisa": 8500000
       }
@@ -96,7 +96,7 @@
         "quantity_after": 3,
         "reason": "order_placed",
         "reference_type": "order",
-        "reference_id": "8672f94a-4e50-49e3-a428-7a2650376541"
+        "reference_id": "07249d83-cc3c-47ad-9178-49d5fea3221c"
       }
     ],
     "emails": [
@@ -104,13 +104,13 @@
         "to": [
           "owner@lh-test.local"
         ],
-        "subject": "New COD order LH-261117-A9C8C4 — Rs 85,450"
+        "subject": "New COD order LH-261201-BA1B63 — Rs 85,450"
       },
       {
         "to": [
           "acceptance-buyer@lh-test.local"
         ],
-        "subject": "Laptops HUB order LH-261117-A9C8C4 received"
+        "subject": "Laptops HUB order LH-261201-BA1B63 received"
       }
     ]
   },
@@ -126,7 +126,7 @@
     "collections": [
       {
         "amount_paisa": 8545000,
-        "collector_ref": "rider-mwk93jzq"
+        "collector_ref": "rider-mx4fc47o"
       }
     ]
   },
@@ -152,26 +152,26 @@
     "rating": 5
   },
   "step_24": {
-    "guide": "/guides/qa-acceptance-guide-mwk93jzq",
+    "guide": "/guides/qa-acceptance-guide-mx4fc47o",
     "listed": true
   },
   "step_25": {
-    "reel": "QA acceptance reel mwk93jzq",
+    "reel": "QA acceptance reel mx4fc47o",
     "rights": "owned (synthetic test pattern)"
   },
   "step_26": {
     "label": "staff_pick"
   },
   "step_27": {
-    "secondOrder": "LH-261117-47E620",
+    "secondOrder": "LH-261201-4B4159",
     "badgesAfterTwoDeliveredUnits": [
       "top_seller"
     ],
     "oneUnitBadge": false,
     "recentActivity": [
       {
-        "handle": "qa-acceptance-laptop-mwk93jzq",
-        "title": "QA Acceptance Laptop mwk93jzq",
+        "handle": "qa-acceptance-laptop-mx4fc47o",
+        "title": "QA Acceptance Laptop mx4fc47o",
         "imageUrl": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-hp-lap.webp?v=1792934111",
         "when": "today",
         "city": null
@@ -180,18 +180,18 @@
   },
   "step_29": {
     "draftHero": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-lenovo-lap.webp?v=1792934111",
-    "publicStill": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-dell-lap.webp?v=1792934111"
+    "publicStill": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-dell-lap.webp?v=1792934111&width=1040"
   },
   "step_30": {
     "preview": "draft visible to staff only"
   },
   "step_31": {
-    "publishedVersion": "9a60f32c-8f73-4cbc-9417-abb1ff9a6ca6"
+    "publishedVersion": "596b47e1-aac9-447d-95ce-a2aee5d7b73e"
   },
   "step_32": {
-    "rolledBackTo": "f2d008ea-8fed-4541-9049-4e048aba7158",
-    "baseline": "f2d008ea-8fed-4541-9049-4e048aba7158",
-    "publicHero": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-dell-lap.webp?v=1792934111"
+    "rolledBackTo": "bffd41e0-8f0f-4d2a-8775-0b3789faa0fd",
+    "baseline": "bffd41e0-8f0f-4d2a-8775-0b3789faa0fd",
+    "publicHero": "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-dell-lap.webp?v=1792934111&width=1040"
   },
   "step_33": {
     "role": "fulfillment"
@@ -203,7 +203,7 @@
     "/admin/staff": "forbidden",
     "/admin/inventory": "forbidden",
     "POST /api/admin/products": 403,
-    "PUT /api/admin/products/qa-acceptance-laptop-mwk93jzq/variants": 403,
+    "PUT /api/admin/products/qa-acceptance-laptop-mx4fc47o/variants": 403,
     "POST /api/admin/theme/homepage/publish": 403,
     "PUT /api/admin/social-proof": 403,
     "POST /api/admin/staff": 403,
@@ -213,15 +213,15 @@
     "viewport": "390x844",
     "noHorizontalOverflow": {
       "/": true,
-      "/products/qa-acceptance-laptop-mwk93jzq": true,
-      "/collections/qa-acceptance-mwk93jzq": true,
+      "/products/qa-acceptance-laptop-mx4fc47o": true,
+      "/collections/qa-acceptance-mx4fc47o": true,
       "/checkout": true,
-      "/order/success/c8224cc5-80e8-42b8-bf79-123de1a57de1": true,
+      "/order/success/0396b3a8-3291-480f-a420-caf953890d30": true,
       "/admin": true,
       "/admin/orders": true,
-      "/admin/orders/LH-261117-A9C8C4": true,
+      "/admin/orders/LH-261201-BA1B63": true,
       "/admin/inventory": true,
-      "/admin/products/qa-acceptance-laptop-mwk93jzq": true
+      "/admin/products/qa-acceptance-laptop-mx4fc47o": true
     }
   },
   "step_36": {

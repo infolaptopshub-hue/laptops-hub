@@ -162,6 +162,17 @@ Workflow `.github/workflows/hostinger-release.yml` (manual: Actions → hostinge
 | `build-only` | gate (commit on `main`, `ci` green) → AlmaLinux 8 build → bundle artifact (30 days) with `app/RELEASE.json` | **proven**: run `46458064944` built `57a5808`; that bundle was deployed and `/api/health` reports it |
 | `release` | the same, then upload + archive build through the Hostinger API, then waits until `/api/health` reports the SHA and home is 200 | **needs secret `HOSTINGER_API_TOKEN`** in environment `production` (owner, doc 29 §C.4) |
 
+**Releases on 2026-12-01** (owner approval gate on environment `production` in force; build-only, approved as
+no-deploy runs, then the artifact deployed with `deploy-archive.mjs`):
+
+| Commit | Run | Bundle sha256 (first 12) | Deployed (UTC) | `/api/health` |
+|---|---|---|---|---|
+| `2fd8082` (PR #127) | 46607210368 | `d4f039dc8a1e` | 08:31, 7.1 s | `2fd8082` ✓, COD endpoint 400 (enabled) |
+| `4ebf81e` (PR #128) | 46609457422 | checksum verified | 08:47, 6.1 s | `4ebf81e` ✓, COD 400, key pages 200 |
+
+Repository controls now in place: `main` protected (required check `quality`, PR required, no force-push/deletion);
+environment `production` requires the owner's approval and only accepts protected branches.
+
 Until the token exists: download the artifact from the run and deploy it with `scripts/hostinger/deploy-archive.mjs`
 (§2) or hPanel → Websites → laptopshub.pk → Deployments (upload the zip, entry `server.js`). Runtime env vars on
 Hostinger are not touched by a release. Rollback: §6 (any earlier artifact).

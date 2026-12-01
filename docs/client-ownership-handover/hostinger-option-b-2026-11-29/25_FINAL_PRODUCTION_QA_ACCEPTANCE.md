@@ -52,7 +52,29 @@ new note; cash due unchanged at Rs 46,960.
 | 29 admin screens (dashboard, account, activity, analytics, blog list/new, collections list/new, content, customers, discounts, help, inquiries, inventory, media, merchandising, navigation, online store, orders, products list/new/bulk/import, reels, reviews, testimonials, SEO, settings, staff) | PASS — all 200 with the owner session, 0.3–0.75 s, no error pages |
 | Real save → reload → public output | PASS — §3 |
 | Full save/publish/restore behaviour of every editor | PASS on the isolated stack (304/305 → fixed spec 1/1; merchant, theme, navigation, blog, reels, reviews, discounts, shipping, staff, backups specs) |
-| 14-step owner walkthrough (doc 36) | **NOT TESTED — owner** (needs the owner's own hands; engineering does not use owner credentials) |
+| Doc 36 operations exercised on production by engineering (2026-12-01, §4b) | **PASS** for 1, 3, 4, 5, 6 (warnings), 7, 14; 3 defects found and fixed (PR #127, #128) |
+| Doc 36 operations that need the owner or real data | **NOT TESTED** — 2 (no owned photos), 8–9 (no genuine order yet), 10–13 (real inquiry, contact facts, staff mailbox test, backup naming) |
+
+## 4b. Production walkthrough by engineering (2026-12-01, owner Chrome session, reversible)
+
+All with a draft test product `walkthrough-test-qa` (never public: 404, not in the sitemap), cleaned up afterwards.
+
+| Doc 36 step | What was done on production | Result |
+|---|---|---|
+| 1 Product, variants, specs | Created draft (Rs 1,000), option RAM, matrix 8GB/16GB, prices, specifications saved; reload shows them | PASS after fixes |
+| 1 — defect A | Typing `8GB, 16GB` in the option values produced `8GB16GB` (comma swallowed per keystroke) | **FIXED** PR #127, verified live: `8GB, 16GB, 32GB` typed key by key |
+| 1/3 — defect B | After **Save variants** removed the selected variant, **Save product** failed: "Variant does not belong to this product." | **FIXED** PR #127, verified live: 8GB removed → card follows 16GB → "Product saved."; DB `seo_title` updated |
+| 1/3 — observation | The failed save in defect B had already written the product fields (the API updates the product before it checks the variant). Harmless now that the form no longer sends a stale variant; noted for a later atomic save | Minor, open |
+| 3 Search appearance | Page title changed and saved; DB shows it | PASS |
+| 4 Collection | Created unpublished manual collection, added the product, reload shows 1 product; storefront 404 while draft; product removed again | PASS. **Gap:** a collection cannot be deleted in Admin (no delete action) — the empty draft `walkthrough-qa-collection` remains; owner may reuse or ignore it |
+| 5 Homepage draft | Hero button text → draft "Shop laptops QA": preview shows it, live HTML unchanged; restored to default and saved | PASS (Publish/Versions-restore covered by the isolated suite, not run on live) |
+| 6 Navigation | Editor flagged 4 working spec links (`/collections/core-i5`, `core-i7`, `ram-16gb`, `touchscreen`) as "not found", and `/pages/about` as "not published" while it is live | **FIXED** PR #127 + #128, verified live: 0 false warnings; 4 remaining hints are genuine (pages pending owner content, 404 and hidden) |
+| 7 Blog draft | Created hidden draft: 404, not under /guides, not in sitemap; deleted | PASS |
+| 14 Theme draft | Site-wide search text changed and saved as draft; live unchanged; restored to default | PASS. As the editor states, header/footer text has no draft preview (only product-page text does) — doc 36 step 14 adjusted |
+| Clean-up | Test product soft-deleted (restorable, 404). Homepage/theme drafts back to defaults. | Done |
+
+Evidence of the fixes: isolated `z-owner-acceptance-36-steps.spec.ts` **9/9 passed**; unit `navigation.test.ts`; CI
+`quality` green on both PRs; releases `2fd8082` then `4ebf81e` live (§ doc 24 §8).
 
 ## 5. Verdicts
 
@@ -60,5 +82,5 @@ new note; cash due unchanged at Rs 46,960.
 |---|---|
 | Customer storefront | **PASS** |
 | Security and accessibility (production probes + axe) | **PASS** |
-| Merchant admin | **PARTIAL** — engineering checks pass; owner walkthrough pending |
+| Merchant admin | **PARTIAL** — 7 of 14 doc 36 operations proven on production (§4b), 3 defects fixed; steps 2 and 8–13 need the owner or a genuine order |
 | Genuine production commerce | **NOT TESTED — owner** (doc 26) |
