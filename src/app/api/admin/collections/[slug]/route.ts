@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/staff";
 import { V5_COLS } from "@/lib/catalog/v5-model";
 import { validateRule } from "@/lib/collections/rule-eval";
+import { getPublishedNavigation } from "@/lib/content/navigation";
 
 /** Storefront collection pages and the sitemap read published collections through the "collections" cache tag. */
 function refreshStorefront(slug: string) {
@@ -218,6 +219,62 @@ export async function PATCH(request: Request, ctx: Ctx) {
 
     refreshStorefront(existing.slug);
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  } catch (e) {
+    return staffErrorResponse(e);
+  }
+}
+
+const deleteSchema = z.object({ confirmSlug: z.string().min(1) });
+
+/**
+ * Delete a merchant-made collection. Safeguards: owner/admin/manager only; the merchant types the handle; never a
+ * built-in collection; never while it is visible on the storefront; never while the published menu links to it.
+ * Products are not touched (only their membership in this collection goes); the audit log keeps the full record.
+ */
+export async function DELETE(request: Request, ctx: Ctx) {
+  try {
+    const { staff, supabase } = await createAuthorizedStaffWriter(["owner", "admin", "manager"]);
+    const { slug } = await ctx.params;
+    const parsed = deleteSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success || parsed.data.confirmSlug !== slug) {
+      return NextResponse.json({ error: "confirm_mismatch", message: "Type the collection handle to confirm." }, { status: 400 });
+    }
+    if (Object.hasOwn(V5_COLS, slug)) {
+      return NextResponse.json({ error: "built_in", message: "Built-in collections cannot be deleted." }, { status: 400 });
+    }
+    const { data: existing, error: findErr } = await supabase
+      .from("collections")
+      .select("id, slug, title, description, published, featured, rule, collection_type, collection_products(product_id, position)")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (findErr || !existing) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    if (existing.published) {
+      return NextResponse.json(
+        { error: "still_visible", message: "Hide the collection from the storefront first, then delete it." },
+        { status: 409 },
+      );
+    }
+    const nav = await getPublishedNavigation(supabase);
+    const path = (h: string) => h.split(/[?#]/)[0].replace(/\/+$/, "");
+    const hrefs = [...nav.headerNav.map((i) => i.href), ...nav.footerColumns.flatMap((c) => c.links.map((l) => l.href))];
+    const linked = hrefs.some((h) => path(h) === `/collections/${slug}`);
+    if (linked) {
+      return NextResponse.json(
+        { error: "in_navigation", message: "The store menu links to this collection. Remove that link in Navigation first." },
+        { status: 409 },
+      );
+    }
+    const { error } = await supabase.from("collections").delete().eq("id", existing.id);
+    if (error) return NextResponse.json({ error: "delete_failed", message: "Could not delete the collection. Try again." }, { status: 500 });
+    await supabase.from("audit_logs").insert({
+      actor_user_id: staff.userId,
+      action: "collection.delete",
+      entity_type: "collections",
+      entity_id: existing.id,
+      before: existing,
+    });
+    refreshStorefront(existing.slug);
+    return NextResponse.json({ ok: true, deleted: existing.slug }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return staffErrorResponse(e);
   }

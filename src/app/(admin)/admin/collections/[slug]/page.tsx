@@ -5,6 +5,7 @@ import {
 } from "@/components/admin/collection-membership";
 import { CollectionRuleBuilder } from "@/components/admin/collection-rule-builder";
 import { CollectionDetailsForm } from "@/components/admin/collection-details-form";
+import { CollectionDangerZone } from "@/components/admin/collection-danger-zone";
 import { V5_COLS } from "@/lib/catalog/v5-model";
 import { AdminPageHeader } from "@/components/admin/ui/page-header";
 import { StatusBadge } from "@/components/admin/ui/status-badge";
@@ -24,7 +25,7 @@ export const metadata = { robots: { index: false, follow: false } };
 type Props = { params: Promise<{ slug: string }> };
 
 export default async function AdminCollectionDetailPage({ params }: Props) {
-  await requireStaffPage(["owner", "admin", "manager", "editor"]);
+  const staff = await requireStaffPage(["owner", "admin", "manager", "editor"]);
   const { slug } = await params;
   const supabase = createServiceClient();
   const { data } = await supabase
@@ -150,6 +151,9 @@ export default async function AdminCollectionDetailPage({ params }: Props) {
           </div>
           {!automated ? (
             <CollectionMembershipEditor slug={data.slug} members={members} />
+          ) : null}
+          {staff.role !== "editor" ? (
+            <CollectionDangerZone slug={data.slug} title={data.title} published={!!data.published} />
           ) : null}
         </>
       )}
