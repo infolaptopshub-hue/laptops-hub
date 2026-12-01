@@ -3,7 +3,13 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-01 ~09:30 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-01 ~14:40 UTC, Claude Opus 5.5)
+
+**2026-12-01 ~14:40 UTC — commerce-acceptance pass. Read doc 31 first.**
+- Release **`2ebfa78`** live: atomic product save + collection delete (PR #130), Pakistan time in admin (PR #131).
+- Doc 36: 12 of 14 steps proven on production (doc 25 §4b–4c). Steps 8–9 wait for the genuine order.
+- Keepalive 24 h window closed: 296 at 14:00 UTC, ≈ 8.2/h (doc 28). DNS readings and OpenDNS: doc 27 §4c.
+- Checkout quote verified without submitting (Rs 360 + Rs 50). Level B until the owner places the genuine order.
 
 **2026-12-01 — acceptance closure pass. Read doc 31 first.**
 - Release **`4ebf81e`** live (PR #127 and #128: three merchant-admin defects found in the production walkthrough and

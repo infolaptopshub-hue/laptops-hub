@@ -76,11 +76,30 @@ All with a draft test product `walkthrough-test-qa` (never public: 404, not in t
 Evidence of the fixes: isolated `z-owner-acceptance-36-steps.spec.ts` **9/9 passed**; unit `navigation.test.ts`; CI
 `quality` green on both PRs; releases `2fd8082` then `4ebf81e` live (§ doc 24 §8).
 
+## 4c. Commerce-acceptance pass (2026-12-01 afternoon, releases `773a1fe` → `2ebfa78`)
+
+| Item | What was done | Result |
+|---|---|---|
+| Product save partial write (§4b observation) | PR #130: the save API now validates everything first (variant ownership → 400 `variant_mismatch`, stale stock → 409), then writes stock → variant → product; any later failure undoes the earlier writes in reverse. Stock changes go through `adjust_inventory`, so the ledger keeps the change and its reversal. No DB migration needed | **FIXED** — isolated `p0-product-save-atomic.spec.ts` 4/4 (foreign variant, stale stock, forced failure after stock+price written → fully restored, valid save persists to admin and storefront). Live: foreign-variant PATCH → 400, product `updated_at` unchanged |
+| Collection delete gap (§4b step 4) | PR #130: owner/admin/manager can delete a merchant collection from its page (typed handle; refused while visible, while linked from published navigation, for built-in collections, for editors). Products untouched; audit `collection.delete` | **FIXED** — isolated `p1-collection-delete.spec.ts` 3/3. Live: `walkthrough-qa-collection` deleted (audit 13:44 UTC; 16 collections remain) |
+| Admin times in UTC | Hostinger runs Node in UTC, so 15 admin screens showed UTC times. PR #131 formats them in `Asia/Karachi` | **FIXED**, live `2ebfa78` |
+| Step 2 Media | On the draft test product: add by image URL (201), reorder (200), primary switch, alt text persists after reload; cleaned up, product soft-deleted again (404) | **PASS (mechanics)**. Uploading the owner's photos / approving rights stays with the owner (library lists only rights-approved media; all 964 product images are pending, D-B8) |
+| Step 10 Inquiry | QA inquiry "QA walkthrough test (ignore)" via the contact form; New → Being handled → Closed persisted | **PASS**. The one real inquiry was left untouched as New. Staff inquiry alerts are OFF (owner setting) |
+| Step 11 Contact | Admin contact values match the live footer exactly; nothing changed | **PASS** (owner confirms the facts are current) |
+| Step 12 Notifications | "Send test" → Resend `delivered` 13:45:54 UTC | **PASS**. Customer order emails mode is Off (owner decision); staff email list empty (falls back to the hosting address) |
+| Step 13 Backup | "Create CMS snapshot now" → valid snapshot, 71.2 KB | **PASS** |
+| Steps 8–9 Orders | Need the genuine order | **NOT TESTED — owner** |
+| Header/footer draft preview | Accepted design limitation (doc 05 Phase 2a: the layout stays static/cached; only product-page text has a draft preview). Not a defect | Documented |
+| 4 navigation pages | `how-to-choose`, `condition-guide`, `order-inquiries`, `why-laptops-hub` are hidden and 404; the editor flags them. Need owner-written content (never invented) | Owner |
+| Checkout quote (prep for the genuine order, no submission) | HP 430 G5 Buy now, Bahawalpur/Punjab only: list Rs 52,000, savings −2,600, items 49,400, delivery **Rs 360**, COD fee **Rs 50**, cash due **Rs 49,810**. No customer details entered; tab returned to the homepage; cart unchanged | **PASS** |
+
+CI `quality` green on PR #130 and #131; full isolated owner-acceptance + new specs 38/38 on the WASM build.
+
 ## 5. Verdicts
 
 | Area | Verdict |
 |---|---|
 | Customer storefront | **PASS** |
 | Security and accessibility (production probes + axe) | **PASS** |
-| Merchant admin | **PARTIAL** — 7 of 14 doc 36 operations proven on production (§4b), 3 defects fixed; steps 2 and 8–13 need the owner or a genuine order |
+| Merchant admin | **PARTIAL** — 12 of 14 doc 36 operations proven on production (§4b, §4c); 5 defects fixed (PR #127, #128, #130, #131); steps 8–9 need the genuine order |
 | Genuine production commerce | **NOT TESTED — owner** (doc 26) |

@@ -1,5 +1,10 @@
 # Resume here
 
+> **2026-12-01 ~14:40 UTC — commerce-acceptance pass (Claude Opus 5.5): start at
+> `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Release `2ebfa78` (atomic product save,
+> collection delete, admin Pakistan time). Walkthrough 12/14 on production (doc 25 §4c). Keepalive window closed
+> (doc 28). Waiting on the owner's genuine order (doc 37), then steps 8–9 and post-order verification.
+>
 > **2026-12-01 ~09:30 UTC — acceptance closure pass (Claude Opus 5.5): start at
 > `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`** (verdicts + one owner action list). Release
 > `4ebf81e`; 3 admin defects fixed (PR #127/#128); production walkthrough results in doc 25 §4b; OpenDNS still
