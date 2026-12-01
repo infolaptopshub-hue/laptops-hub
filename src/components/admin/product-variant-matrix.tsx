@@ -84,6 +84,9 @@ export function ProductVariantMatrix({ handle, optionNames, variants, canSetOver
           { name: "Title", values: ["Default"] },
         ],
   );
+  /** The text the merchant is typing per option. Parsing it on every keystroke and re-joining it as the field value
+   * swallowed each "," (an empty trailing value is dropped), so "8GB, 16GB" could not be typed. */
+  const [valuesText, setValuesText] = useState<string[]>(() => options.map((o) => o.values.join(", ")));
   const [rows, setRows] = useState<EditableRow[]>(() => variants.map(toEditable));
   /** Stock per saved variant as last loaded/saved: the server keeps live stock for rows whose count was not edited. */
   const loadedQty = useRef<Record<string, number>>(
@@ -102,10 +105,17 @@ export function ProductVariantMatrix({ handle, optionNames, variants, canSetOver
   function addOption() {
     if (options.length >= 3) return;
     setOptions((list) => [...list, { name: `Option ${list.length + 1}`, values: ["Value"] }]);
+    setValuesText((list) => [...list, "Value"]);
   }
 
   function removeOption(index: number) {
     setOptions((list) => list.filter((_, i) => i !== index));
+    setValuesText((list) => list.filter((_, i) => i !== index));
+  }
+
+  function updateOptionValues(index: number, text: string) {
+    setValuesText((list) => list.map((t, i) => (i === index ? text : t)));
+    updateOption(index, { values: parseOptionValuesCsv(text) });
   }
 
   function regenerateMatrix() {
@@ -234,8 +244,8 @@ export function ProductVariantMatrix({ handle, optionNames, variants, canSetOver
               <span className="font-medium">Values (comma-separated)</span>
               <input
                 className="mt-1 w-full rounded-lg border border-[var(--adm-border)] px-2 py-1.5 text-sm"
-                value={opt.values.join(", ")}
-                onChange={(e) => updateOption(i, { values: parseOptionValuesCsv(e.target.value) })}
+                value={valuesText[i] ?? opt.values.join(", ")}
+                onChange={(e) => updateOptionValues(i, e.target.value)}
                 placeholder="8GB, 16GB, 32GB"
               />
             </label>

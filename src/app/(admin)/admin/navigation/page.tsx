@@ -1,3 +1,4 @@
+import { V5_COLS } from "@/lib/catalog/v5-model";
 import { AdminPageHeader } from "@/components/admin/ui/page-header";
 import { NavigationEditor } from "@/components/admin/navigation-editor";
 import { requireStaffPage } from "@/lib/auth/staff";
@@ -59,6 +60,7 @@ export default async function AdminNavigationPage() {
         visibility={visibility}
         availableCollections={collections || []}
         availablePages={pages}
+        builtInCollections={Object.keys(V5_COLS)}
       />
     </>
   );

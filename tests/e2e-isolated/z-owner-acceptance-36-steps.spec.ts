@@ -182,7 +182,11 @@ test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => 
     // 3–5: option RAM → two variants, each with its price, tracked stock
     // A new product starts with one "Default" option row (Shopify-style); the merchant turns it into RAM.
     await page.getByLabel("Option name").first().fill("RAM");
-    await page.getByLabel("Values (comma-separated)").first().fill("8GB, 16GB");
+    // Typed key by key like a merchant: the "," must survive (it used to be swallowed on each keystroke).
+    const values = page.getByLabel("Values (comma-separated)").first();
+    await values.fill("");
+    await values.pressSequentially("8GB, 16GB");
+    await expect(values).toHaveValue("8GB, 16GB");
     await page.getByRole("button", { name: /Generate \/ refresh matrix/ }).click();
     for (const ram of ["8GB", "16GB"] as const) {
       await page.getByLabel(`SKU for ${ram}`, { exact: true }).fill(SKU(ram));
@@ -202,6 +206,15 @@ test.describe.serial("Owner acceptance scenario — 36 steps (isolated)", () => 
     step(3, { variants: vs!.map((v) => ({ title: v.title, sku: v.sku })) });
     step(4, { prices_paisa: Object.fromEntries(vs!.map((v) => [v.title, v.price_paisa])) });
     step(5, { stock: Object.fromEntries(vs!.map((v) => [v.title, v.quantity_on_hand])) });
+    // Same page, no reload: the core form must follow the new variants (it used to keep the deleted "Default"
+    // variant and fail with "Variant does not belong to this product.").
+    // Once the refreshed variants reach the pricing card (what the merchant sees), the selection must follow them.
+    await expect(page.locator("select").filter({ has: page.locator("option", { hasText: SKU("16GB") }) }).first()).toBeVisible({ timeout: 15000 });
+    await page.getByLabel(/^Page title \(/).fill(`${TITLE} search title`);
+    await page.getByRole("button", { name: "Save product" }).click();
+    await expect(page.getByText("Product saved.")).toBeVisible();
+    const { data: seo } = await sb.from("products").select("seo_title").eq("id", state.productId!).single();
+    expect(seo!.seo_title).toBe(`${TITLE} search title`);
     await shot(page, "05-variants-saved", true);
   });
 

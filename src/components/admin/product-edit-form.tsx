@@ -98,6 +98,22 @@ export function ProductEditForm(props: Props) {
   const [baseline, setBaseline] = useState(snapshot);
   const dirty = snapshot !== baseline;
 
+  // The variant matrix (a sibling module) replaces this product's variants and refreshes the page. A selection still
+  // pointing at a variant that no longer exists made "Save product" fail with "Variant does not belong to this product."
+  const resyncedWhileClean = useRef(false);
+  useEffect(() => {
+    if (props.variants.length === 0 || props.variants.some((v) => v.id === variantId)) return;
+    resyncedWhileClean.current = !dirty;
+    onVariantChange(props.variants[0].id);
+    // Only a change of the loaded variants can orphan the selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.variants]);
+  useEffect(() => {
+    if (!resyncedWhileClean.current) return;
+    resyncedWhileClean.current = false;
+    setBaseline(snapshot); // the re-selection itself is not an unsaved change
+  }, [snapshot]);
+
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -157,6 +173,12 @@ export function ProductEditForm(props: Props) {
           // Show the real count; the next save leaves stock alone unless it is edited again.
           loadedStock.current = { mode: "tracked", qty: data.currentQuantity };
           setQuantityOnHand(String(data.currentQuantity));
+        }
+        if (data.error === "variant_mismatch") {
+          // The variants were replaced (variant matrix) before this page caught up: load the current ones.
+          router.refresh();
+          setErr("The variants were just changed. The form now shows the current ones; check the price and save again.");
+          return;
         }
         setErr(data.message || data.error || `Save failed (${res.status})`);
         return;

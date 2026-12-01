@@ -114,6 +114,9 @@ const pgs = [{ slug: "faq", is_published: true }, { slug: "warranty", is_publish
 assert.equal(destinationHint("/collections/dell", cols, pgs), null);
 assert.equal(destinationHint("/collections/all", cols, pgs), null);
 assert.match(destinationHint("/collections/nope", cols, pgs) ?? "", /No collection/);
+// Built-in spec collections render without a saved row (the admin used to flag core-i5 etc. as "not found").
+assert.equal(destinationHint("/collections/core-i5", cols, pgs, ["core-i5", "ram-16gb"]), null);
+assert.match(destinationHint("/collections/core-i5", cols, pgs) ?? "", /No collection/);
 assert.equal(destinationHint("/pages/faq", cols, pgs), null);
 assert.match(destinationHint("/pages/warranty", cols, pgs) ?? "", /not published/);
 assert.match(destinationHint("/pages/missing", cols, pgs) ?? "", /No page/);

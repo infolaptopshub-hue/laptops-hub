@@ -207,9 +207,11 @@ export function destinationHint(
   href: string,
   collections: { slug: string }[],
   pages: { slug: string; is_published: boolean }[],
+  /** Built-in spec/brand collections (e.g. core-i5) that always render, with or without a saved collection row. */
+  builtInCollections: readonly string[] = [],
 ): string | null {
   const c = href.match(/^\/collections\/([^/?#]+)/);
-  if (c && c[1] !== "all" && !collections.some((x) => x.slug === c[1])) {
+  if (c && c[1] !== "all" && !builtInCollections.includes(c[1]) && !collections.some((x) => x.slug === c[1])) {
     return "No collection has this address yet; customers would see “not found”.";
   }
   const p = href.match(/^\/pages\/([^/?#]+)/);
