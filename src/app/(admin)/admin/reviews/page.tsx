@@ -99,7 +99,7 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                     </span>{" "}
                     · {r.author_name}
                   </p>
-                  <p className="text-xs text-[var(--adm-ink-2)]">{new Date(r.created_at).toLocaleString("en-PK")}</p>
+                  <p className="text-xs text-[var(--adm-ink-2)]">{new Date(r.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</p>
                 </div>
                 {p?.handle ? (
                   <p className="text-xs">

@@ -116,7 +116,7 @@ export function ContentHistory({ slug, version }: { slug: string; version: numbe
                   <span>{ACTION[r.action] || r.action}</span>
                   {r.restored_from ? <span className="text-xs">(from version {r.restored_from})</span> : null}
                   <span className="text-xs text-[var(--adm-ink-2)]">
-                    {new Date(r.saved_at).toLocaleString("en-PK")} · {r.savedBy} · {r.status}
+                    {new Date(r.saved_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · {r.savedBy} · {r.status}
                     {r.legal_approved ? " · legally approved" : ""}
                   </span>
                   {r.version === current?.version ? <span className="text-xs font-semibold">Current</span> : null}

@@ -23,7 +23,7 @@ import { FeaturedFlamePresetPanel } from "@/components/admin/featured-flame-pres
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Badges & social proof", robots: { index: false, follow: false } };
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" }) : "—");
+const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" }) : "—");
 
 /**
  * Merchandising: data-backed "Top seller" status, editorial labels, recent-order notices and the reels heading.

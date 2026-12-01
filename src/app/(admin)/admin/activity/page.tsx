@@ -135,7 +135,7 @@ export default async function AdminActivityPage({ searchParams }: Props) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} data-testid="activity-row" className="border-t border-[var(--adm-divider)]">
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-[var(--adm-ink-2)]">{new Date(r.created_at).toLocaleString("en-PK")}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-[var(--adm-ink-2)]">{new Date(r.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</td>
                   <td className="px-4 py-3">
                     <span className="font-medium">{auditActionLabel(r.action)}</span>
                     <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[10px] text-[var(--adm-ink-muted)]">{r.action}</span>

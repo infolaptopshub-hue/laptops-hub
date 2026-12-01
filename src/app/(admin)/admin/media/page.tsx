@@ -60,7 +60,7 @@ export default async function AdminMediaLibraryPage() {
                 <div className="space-y-1 p-3 text-sm">
                   <StatusBadge status="published">CMS</StatusBadge>
                   <p className="text-[var(--adm-ink-2)]">{m.alt || "No alt text"}</p>
-                  <p className="text-xs text-[var(--adm-ink-muted)]">{new Date(m.created_at).toLocaleString("en-PK")}</p>
+                  <p className="text-xs text-[var(--adm-ink-muted)]">{new Date(m.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</p>
                 </div>
               </article>
             ))}

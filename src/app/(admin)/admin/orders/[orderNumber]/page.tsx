@@ -119,7 +119,7 @@ export default async function AdminOrderDetailPage({ params }: Props) {
     <div>
       <AdminPageHeader
         title={order.order_number}
-        description={`Placed ${new Date(order.created_at).toLocaleString("en-PK")} · COD due is not the same as cash collected.`}
+        description={`Placed ${new Date(order.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi" })} · COD due is not the same as cash collected.`}
         breadcrumbs={[
           { href: "/admin", label: "Overview" },
           { href: "/admin/orders", label: "Orders" },
