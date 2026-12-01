@@ -3,7 +3,15 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-11-30 ~14:05 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-11-30 ~19:30 UTC, Claude Opus 5.5)
+
+**2026-11-30 evening — final certification pass. Read doc 31 first** (verdicts + the single owner action list).
+- Release `57a5808` live (checkout list/savings display, COD abuse limit, `/api/health`, `hostinger-release` workflow).
+- Nameservers moved to Hostinger: wrong pair (aurora/nebula) caused a partial outage 16:11–19:10 UTC; corrected to
+  **athena/apollo** (Hostinger support) at 16:47, registry published 19:10. Doc 27 §4a–4b.
+- Fresh encrypted backup, restore-tested, 964/964 product images: doc 23 §2b. QA: doc 25. Genuine order prepared: doc 26.
+- Checkout delivery note replaced in Admin (owner-authorised). Keepalive 106 → 142 from Hostinger: doc 28.
+- Level **B — OPERATIONAL, OWNER ACCEPTANCE PENDING**; transfers not performed (docs 29/30).
 
 **Two milestones (owner decision 2026-11-30):**
 - **A. Hostinger ecommerce production: LIVE.** DNS cut over 2026-11-30 13:49 UTC on the owner's "cut over now"

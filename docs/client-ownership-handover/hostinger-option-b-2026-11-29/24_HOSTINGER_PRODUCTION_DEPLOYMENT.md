@@ -152,3 +152,16 @@ Notes:
 **Rollback (unchanged):** `npx vercel dns rm rec_59cbe5e9c7cbe8f8e4d83608` and `npx vercel dns rm
 rec_9f11c0917a5a54c30a738c69`. The Vercel defaults (ALIAS) serve again within the TTL. Then set the GitHub
 `CRON_SECRET` back to the Vercel value if the Vercel crons are to be monitored again.
+
+## 8. Release pipeline (GitHub Actions → Hostinger, no workstation)
+
+Workflow `.github/workflows/hostinger-release.yml` (manual: Actions → hostinger-release → Run workflow).
+
+| Mode | What it does | Status |
+|---|---|---|
+| `build-only` | gate (commit on `main`, `ci` green) → AlmaLinux 8 build → bundle artifact (30 days) with `app/RELEASE.json` | **proven**: run `46458064944` built `57a5808`; that bundle was deployed and `/api/health` reports it |
+| `release` | the same, then upload + archive build through the Hostinger API, then waits until `/api/health` reports the SHA and home is 200 | **needs secret `HOSTINGER_API_TOKEN`** in environment `production` (owner, doc 29 §C.4) |
+
+Until the token exists: download the artifact from the run and deploy it with `scripts/hostinger/deploy-archive.mjs`
+(§2) or hPanel → Websites → laptopshub.pk → Deployments (upload the zip, entry `server.js`). Runtime env vars on
+Hostinger are not touched by a release. Rollback: §6 (any earlier artifact).

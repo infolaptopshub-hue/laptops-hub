@@ -1,0 +1,69 @@
+# 28 — Supabase keepalive and scheduled automation (2026-11-30)
+
+Verdict: **KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION.**
+Supabase can still pause a Free project under its own policy (doc 08 §6, LB-15). The keepalive makes real
+database activity on a schedule and raises an alarm when it stops; it is not a guarantee. A paid plan removes the
+pause entirely (owner decision, doc 18).
+
+## 1. Architecture (unchanged, preserved)
+
+| Part | What it does |
+|---|---|
+| `public.system_keepalive` (1 row) + RPC `touch_keepalive` | each call writes `last_ping_at`, increments `ping_count`, records `last_source` |
+| `GET /api/cron/keepalive` (Bearer `CRON_SECRET`) | calls the RPC; **200 only when the counter really advanced** (`outcome=touched`), otherwise 503 with `read_only_fallback`, `touch_unverified`, `db_unreachable` or `missing_credentials` (PR #117, `keepalive-run.ts`) |
+| `GET /api/cron/notifications` (Bearer) | processes the outbox and also touches the heartbeat; 207 if the heartbeat or the outbox fails |
+| Hostinger cron `5DuBlfHYoD` | `*/30 * * * *` → keepalive (primary) |
+| Hostinger cron `YhXqQusivB` | `*/10 * * * *` → notifications (also touches the heartbeat) |
+| GitHub `supabase-keepalive` | `17 1,7,13,19 * * *` → supplemental; fails (email) unless `touched` and fresh (`KEEPALIVE_MAX_GAP_HOURS=2`) |
+| GitHub `notification-retry` | `*/15 * * * *` → supplemental outbox run + verdict |
+| GitHub `site-health` | `41 * * * *` → public store + CRM health |
+
+Both Hostinger jobs pin the server IP with `curl --resolve`, so they keep working during DNS changes. The Bearer
+header lives in `$HOME/.lh-cron-auth` (mode 600, outside `public_html`); `%` is never used in crontab lines.
+None of this depends on Vercel.
+
+## 2. Evidence (production, read-only)
+
+| Time (UTC) | `ping_count` | `last_source` |
+|---|---|---|
+| 2026-11-30 ~09:10 | 43 → 44 | GitHub keepalive (before cut-over) |
+| 11:30:18 | ~88 | `hostinger-cron` |
+| 14:50:01 | 106 | `hostinger-notifications-cron:hostinger` |
+| 15:00:04 | 108 | `hostinger-cron` (both jobs fired at :00) |
+
+- Hostinger cron output for both jobs: `ok` (`hostinger hosting cron-jobs output`).
+- GitHub (after the secret switch to Hostinger at 13:54): `supabase-keepalive`, `notification-retry`, `site-health`
+  dispatched → all success. Scheduled GitHub runs: keepalive 2026-11-29 08:43, 21:17, 2026-11-30 09:51 (GitHub
+  delays schedules by hours; that is why Hostinger is primary). `site-health` had no *scheduled* run yet at the
+  time of writing (GitHub starts new schedules late); re-check.
+- Failure behaviour is covered by unit tests (`keepalive-run.test.ts`, 7 verdict cases + `cron-verdict.mjs` CLI
+  exit codes): missing secret → 401/fail, read-only fallback → 503, unchanged counter → 503, unreachable DB → 503,
+  stale heartbeat → workflow fails. Not tested by breaking production on purpose.
+
+**Observation window:** 24 h of scheduled operation starts 2026-11-30 13:54 UTC (secret switch). Close it on
+2026-12-01 ≥ 14:00 UTC: `ping_count` should have advanced by about 140 (6 per hour from notifications + 2 from
+keepalive) with `last_ping_at` < 15 minutes old. Record the result here.
+
+**Interim readings (scheduled only, no manual dispatch):**
+
+| UTC | `ping_count` | `last_source` | Note |
+|---|---|---|---|
+| 14:50 → 15:00 | 106 → 108 | `hostinger-cron` | first readings |
+| 16:40 | 121 | `hostinger-notifications-cron:hostinger` | during the DNS incident (doc 27 §4a): the Hostinger cron runs on the server, so it did not depend on public DNS |
+| 17:10 | 125 | same | Hostinger cron output for both jobs: `{"output":"ok"}` |
+| 19:20 | 142 | same | +17 in 130 min ≈ the expected 7.7/h |
+
+GitHub scheduled runs remain heavily delayed by GitHub (last scheduled `notification-retry` 10:39 UTC,
+`supabase-keepalive` 09:51 UTC; `site-health` has not yet had a scheduled run). They stay as the **secondary**
+scheduler and as the alarm path; the primary is Hostinger. Outbox: 1 row, `accepted` (no stuck or duplicate rows).
+
+## 3. Free-plan footprint
+
+About 200 small writes a day to one row, plus outbox reads. Negligible against Free limits; no artificial traffic.
+
+## 4. If Supabase pauses anyway (owner)
+
+1. The GitHub keepalive / notification workflows fail and email the repository owner; Supabase also emails the
+   organisation owner.
+2. Supabase dashboard → project `xvmmjkrkgznnakcobmww` → **Restore project**. Wait until it is healthy.
+3. Run GitHub → Actions → `supabase-keepalive` → Run workflow; it must go green. Orders and data are kept.

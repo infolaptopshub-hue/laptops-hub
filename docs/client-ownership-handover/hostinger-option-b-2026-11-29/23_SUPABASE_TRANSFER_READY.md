@@ -67,6 +67,26 @@ gpg -d lh-backup-2026-11-30.tar.gpg > lh-backup.tar
 
 **Restore:** doc 06 §3.1. Restore into the same project only on your written instruction (doc 14).
 
+### 2b. Final pre-transfer backup — taken and verified 2026-11-30 16:50–17:16 UTC (supersedes §2 as the latest)
+
+Same read-only method as §2 (`supabase db dump --linked`: roles, schema, data `--use-copy`, `auth`+`storage`
+schemas; storage objects and product images over public HTTPS, one at a time).
+
+| Part | Result |
+|---|---|
+| Data | 36 non-empty tables: 2 Auth users, 2 staff, 234 products, 235 variants, 964 product media rows, 16 collections, 13 content pages, 37 testimonials, 6 reels, 4 articles, **1 order**, 1 shipping zone, 11 settings, 1 active discount (`ROW_COUNTS.txt`) |
+| Storage | `cms-media`: 1 object, size + md5 verified |
+| Product images (Shopify CDN) | **964/964 URLs downloaded** (704 unique files, 91 MB, sha256 each). One URL timed out on the first pass and succeeded on retry; none unavailable |
+| Restore test | throwaway `supabase/postgres 17.6.1.139`; production `auth`/`storage` definitions loaded first (the image's own are older: `audit_log_entries.ip_address`), then roles + schema + data in one transaction: exit 0, 2 s. **All 36 tables identical**; RLS 39/39, 52 policies, 34 functions, 13 triggers; `touch_keepalive`, `create_cod_order`, `claim_notifications`, `consume_rate_limit`, `is_staff` present. Container deleted |
+| Encryption | `D:\LaptopsHub-Backups\2026-11-30-final\lh-backup-2026-11-30-final.tar.gpg`, 70.1 MB, GnuPG AES-256, sha256 `38ac6fc7847575a450f5b061594742d307ad59e340c5ff9b7725de88d6cccda9`; decrypted archive hash = original (`6598baee…6c6a`); plaintext deleted |
+| Passphrase | separate file `D:\LaptopsHub-Backups\KEY-lh-backup-2026-11-30-final.txt`, never printed or committed |
+
+These image files are a **backup copy only**: production still serves product photos from `cdn.shopify.com`
+(finding below). No production media URL was changed.
+
+Owner: copy the `.gpg` file to client-controlled storage and the passphrase into a password manager, then delete
+the KEY file from the workstation. Until then the backup is **PARTIAL off-site**.
+
 ### Finding: product images depend on Shopify's CDN
 
 Every product photo URL points at `cdn.shopify.com`, not Supabase Storage. If the old Shopify store is closed or
