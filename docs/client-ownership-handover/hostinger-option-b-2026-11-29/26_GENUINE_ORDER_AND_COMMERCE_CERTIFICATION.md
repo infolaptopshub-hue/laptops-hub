@@ -44,3 +44,23 @@ fulfilled or cancelled afterwards (a cancellation is a normal merchant action on
 
 Engineering watches the database and logs during the order (read-only) and records the order number here and in
 the ledger (private details stay out of this public repository).
+
+## 4. First genuine order on Hostinger — verified read-only (2026-12-01)
+
+A genuine COD order was placed on production at **15:43:38 UTC**. Engineering did not create, change or submit it.
+Customer details, the order number and the tracking token are deliberately not recorded here (public repository).
+
+| Check | Result |
+|---|---|
+| Exactly one order | **PASS**: 1 order created on 2026-12-01; no duplicate (one idempotency key, one `order_placed` event, one outbox row) |
+| Items, products, variants | **PASS**: 2 lines, both active products, existing variants. Title, SKU and handle snapshots are stored on each line (historical record) |
+| Prices and discount | **PASS**: list Rs 60,000 → Rs 57,000 and Rs 40,000 → Rs 38,000. "Storewide 5% Off" is recorded per line (`line_discount_paisa`, campaign id) and in the event meta (savings Rs 5,000) |
+| Delivery and COD fee | **PASS**: delivery Rs 360 (once per order), COD fee Rs 50 |
+| Cash due | **PASS**: Rs 95,000 + 360 + 50 = **Rs 95,410** (`total_due_paisa`); `amount_collected_paisa` 0; `payment_status` `unpaid_cod` |
+| Inventory | **PASS (as configured)**: both variants are `untracked`, so no stock decrement and no ledger row is expected. The tracked-stock path is covered by the isolated suite (`p0-inventory-oversell`, owner acceptance steps 10–15) |
+| Confirmation and tracking | **PASS**: the private confirmation page (tokenised link) returns 200 with `no-store` and `noindex`, and shows the order, both items and Rs 95,410 |
+| Merchant dashboard | **PASS**: Admin → Orders lists the order as **New** with Rs 95,410 |
+| Staff notification | **PASS**: outbox row `order_placed_cod`, `accepted` after 1 attempt. Resend reports **delivered** (from `orders@send.laptopshub.pk`, 1 staff recipient) |
+| Customer email | Not sent: customer order emails are **Off** (owner decision, doc 31 §2) |
+| Audit history | **PASS**: order event `order_placed` (placed, COD order created). Order status changes are recorded as order events when staff act |
+| Status transitions, delivery, cash | **NOT TESTED — owner**. Engineering does not confirm, ship, deliver or record cash on a real order. The owner processes it in Orders as it really happens (doc 36 steps 8–9); engineering then re-reads the events, `amount_collected_paisa` and the COD ledger |
