@@ -1,0 +1,107 @@
+# 34 — Backup custody and recurring recovery
+
+Two kinds of backup work together:
+
+| Kind | What it holds | Who runs it | Where it lives |
+|---|---|---|---|
+| **Full backup** (doc 23 §2) | roles, schema, all data, Auth and Storage schemas, migration ledger, Storage objects, product images; restore-tested in Postgres 17; gpg AES-256 | an engineer, before migrations and ownership transfers, and monthly | encrypted archive → client storage (owner copies it) |
+| **Daily logical backup** (new, §2) | every business table + staff identities (no passwords), encrypted to the owner's public key; incremental copy of Storage media | the store's own hosting, every night via Hostinger cron | the Hostinger account, outside the website folder |
+
+Neither depends on the developer's computer once the owner holds the files and keys.
+
+## 1. Current verified recovery points
+
+| Backup | sha256 (`.tar.gpg`) | Restore test |
+|---|---|---|
+| `2026-12-02-pre-migration` | `29182e54d6e883697200cba229258cf03d935cd5eebebeb4de158843e4476ed7` | PASS (doc 23 §2c) |
+| `2026-12-02-final` (with 964 images) | `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4` | PASS: 36 tables identical, `save_product_edit` present, genuine order restored |
+
+They live on the developer workstation (`D:/LaptopsHub-Backups/`) **until the owner copies them** (§4). Keep the newest
+verified full backup until the owner has decrypted a copy on their own computer.
+
+## 2. Daily logical backup — `/api/cron/backup`
+
+**Mechanism:**
+- Code: `src/lib/backup/logical-backup.ts` and `src/app/api/cron/backup/route.ts`, unit-tested in `tests/unit/logical-backup.test.ts`.
+- Export: all 38 business tables are paged in a stable order. `rate_limit_buckets` is excluded because it only holds
+  temporary counters. Staff identities come from the Auth API.
+- Encryption: gzip, then AES-256-GCM, with the key wrapped by the owner's **RSA-4096 public key**.
+  - The hosting account holds only the public key, so a stolen copy of the server cannot read the backups.
+  - Integrity: a GCM tag plus the sha256 of the plaintext.
+- Storage: `BACKUP_DIR`, which must be absolute and outside the app and `public_html`, otherwise the job refuses to run.
+  Files are named `lh-db-YYYY-MM-DD.lhbk`, written atomically and size-checked. `last-backup.json` records the outcome
+  (counts, size, time).
+- Retention:
+  - 14 daily, 8 weekly (Sundays) and 6 monthly (the 1st);
+  - about 28 files, roughly 1–3 MB each at today's data size;
+  - files the job did not create are never deleted.
+- `?media=1`: incremental copy of the Storage bucket (product photos are public, so they are not encrypted). It works
+  within a 70-second budget per call and resumes on the next call.
+- Failure: HTTP 503 and one email a day to the staff alert address. Without configuration: 503
+  `backup_not_configured`, and nothing is written.
+
+**Restore** (`scripts/backup/logical-backup-tool.mts`, any computer with Node 20+):
+1. `decrypt --key backup-private.pem --in lh-db-….lhbk --out data.json`. The passphrase comes from `LH_BACKUP_PASSPHRASE`.
+2. `to-sql --in data.json --out restore.sql`.
+3. Create a **new** database from `supabase/migrations`, then run `psql -f restore.sql`.
+   - The script refuses to run where orders already exist, so it can never overwrite newer genuine orders.
+   - Staff then sign in with "Forgot password".
+4. Storage objects: upload the `media/` folder to the bucket. Paths are unchanged.
+
+**What it does not cover (use the full backup):**
+- roles and grants;
+- Auth password hashes and sessions;
+- Supabase project settings (Auth redirect URLs, SMTP, API keys);
+- Hostinger environment variables (doc 05);
+- DNS (export the zone from hPanel → DNS).
+
+### Activation (engineering + owner)
+
+1. Done when the release carrying the route is live (§5).
+2. **Owner key** (one time, on the owner's own computer, or engineering does it and hands over both items):
+   `LH_BACKUP_PASSPHRASE='…' npx tsx scripts/backup/logical-backup-tool.mts keygen --out <folder>`. Keep
+   `backup-private.pem` and the passphrase in the password manager, **never on the server**.
+3. Engineering adds `BACKUP_DIR` and `BACKUP_PUBLIC_KEY` (the public key is not a secret) to the Hostinger env, using the
+   full-save procedure (doc 05 §6), and restarts the app.
+4. Engineering adds a Hostinger cron at 21:40 UTC (02:40 PKT), which calls
+   `/api/cron/backup?media=1` with the cron secret file. This uses the same pattern as the keepalive cron (doc 08).
+5. Proof:
+   - a `.lhbk` file appears;
+   - a decrypt on another computer reproduces the table counts;
+   - `to-sql` into a fresh local database matches the counts.
+
+## 3. Recommended policy (owner)
+
+| When | Action |
+|---|---|
+| Daily (automatic) | logical backup + media copy (§2) |
+| Monthly, first week | download the newest `.lhbk` from hPanel File Manager to client storage (Google Drive / external disk) and do a test decrypt (§2 step 1) |
+| Before any database migration, provider change or ownership transfer | full backup (doc 23 §2) by an engineer, restore-tested |
+| Quarterly | an engineer restores the newest full backup into a scratch database and compares counts |
+| Supabase Pro (paid, optional) | adds daily platform backups and point-in-time recovery; consider when order volume grows |
+
+Hostinger's own account backups (hPanel → Files → Backups) also copy the files, including `BACKUP_DIR`. They are
+a second copy, not a replacement.
+
+## 4. Custody hand-over checklist (owner)
+
+- [ ] Copy `2026-12-02-final/lh-backup-2026-12-02-final.tar.gpg` to client storage; compare its sha256 with §1.
+- [ ] Put the passphrase from `KEY-lh-backup-2026-12-02-final.txt` into the password manager.
+- [ ] On the owner's computer, decrypt the archive once (`gpg -d …`) to prove that the key works. Then delete the decrypted copy.
+- [ ] Only then: engineering deletes the workstation's KEY files and the superseded `.first-pass` archive. The
+      encrypted archives can stay as a second copy, or be deleted when the owner says so.
+- [ ] Daily backups: the owner holds `backup-private.pem` and its passphrase. The test decrypt of the first daily file passed.
+
+## 5. Status
+
+| Item | Verdict |
+|---|---|
+| Full backups 2026-12-02 (2), restore-tested | PASS |
+| Client custody of the full backup | **OWNER OPERATION** (§4) |
+| Daily logical backup: code + unit tests | PASS (see the regression record in doc 35) |
+| Daily logical backup: live on Hostinger | see §6 |
+| Monthly download + test decrypt | OWNER OPERATION |
+
+## 6. Activation record
+
+(filled in when activated)

@@ -1,5 +1,14 @@
 # Resume here
 
+> **2026-12-02 ~15:00 UTC — final independence phase (Claude Opus 5.5): start at
+> `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md` §0 (closure register).** New this phase:
+> - media rehost tool + production dry run (doc 32);
+> - deployment automation status (doc 33);
+> - daily encrypted backup on Hostinger (doc 34);
+> - security, credentials, Vercel and monitoring (doc 35);
+> - client operations guide (doc 39) and handover draft (doc 40).
+> Waiting on the owner: media decision D-B8, `HOSTINGER_API_TOKEN`, notification choices, backup custody, then the transfers.
+>
 > **2026-12-02 ~02:30 UTC — ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER (Claude Opus
 > 5.5): start at `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Migration `20261201160000`
 > applied with owner approval and verified (doc 25 §4e). Final restore-tested backup with images (doc 23 §2c). Genuine
