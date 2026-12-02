@@ -17,6 +17,11 @@
 -- Rollback: scripts/db-rollback/20261201160000_product_save_transaction.down.sql (drops save_product_edit and restores
 -- the previous sync_product_variants). The application falls back to its earlier path when save_product_edit is absent.
 
+-- The Supabase CLI applies a migration file in one transaction (verified locally 2026-12-02: a failing statement left
+-- nothing behind). Bound how long it may wait for locks or run, so it can never queue behind live traffic.
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 CREATE OR REPLACE FUNCTION public.save_product_edit(payload jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
