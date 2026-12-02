@@ -3,7 +3,13 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-01 ~14:40 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-02 ~01:00 UTC, Claude Opus 5.5)
+
+**2026-12-02 — final commercial acceptance pass. Read doc 31 first.**
+- Release **`c722685`** (PR #133): `save_product_edit`, one transaction; the variant matrix keeps concurrent orders. Migration
+  `20261201160000` awaiting owner approval (doc 25 §4d).
+- Genuine COD order 2026-12-01 15:43 UTC verified read-only (doc 26 §4); fulfilment is the owner's (steps 8–9).
+- DNS: OpenDNS partly converged (doc 27 §4c). Keepalive 310 (doc 28). Transfer checklist: doc 29 §E. Images: doc 18 §3.
 
 **2026-12-01 ~14:40 UTC — commerce-acceptance pass. Read doc 31 first.**
 - Release **`2ebfa78`** live: atomic product save + collection delete (PR #130), Pakistan time in admin (PR #131).

@@ -128,6 +128,28 @@ consistent). **OpenDNS DoH still rcode 2 (SERVFAIL) for all 4 names.**
 lossy UDP path; OpenDNS keeps a cached lame-delegation state from the wrong-pair period. IPv6 reachability of the
 nameservers is not testable here. No nameserver change made or recommended.
 
+**15:58–16:00 UTC recheck — confirmed:**
+- athena and apollo answer over **both UDP and TCP** for all 4 names, with NS, CAA and TXT intact. The earlier athena
+  UDP timeouts did not recur, which supports the "workstation UDP path" suspicion.
+- Google and Quad9 resolve all 4 names; Cloudflare resolves them too (one transient timeout).
+- Website checks:
+  - `www` 200;
+  - apex 308 → `https://www.laptopshub.pk/`;
+  - CRM `app` 200 (not modified);
+  - HSTS `max-age=63072000`;
+  - Let's Encrypt certificate valid to 2027-01-22.
+
+**OpenDNS, partly recovered:**
+- OpenDNS UDP now answers this workstation, but with SERVFAIL.
+- OpenDNS DoH: **8 of 24 queries returned the correct `45.130.228.253` (TTL 300)**, and 16 returned SERVFAIL.
+- Within one minute, `laptopshub.pk` and `www` alternated between correct and SERVFAIL.
+- So different OpenDNS resolvers in its anycast pool hold different states. Some have already refreshed. This
+  matches the cached-lame-delegation explanation (suspected, not proven) and is expected to finish converging on its
+  own. The owner's cachecheck refresh can speed it up.
+- Still **no nameserver change**.
+- The ask to Hostinger support (IPv6 reachability of athena/apollo from AS36692) stays open until OpenDNS answers
+  consistently; engineering cannot test IPv6 from this workstation.
+
 ## 5. Rollback (new architecture)
 
 1. **Hostinger is authoritative and the site must go back to Vercel:** in hPanel → Domains → laptopshub.pk →

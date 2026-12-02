@@ -1,5 +1,10 @@
 # Resume here
 
+> **2026-12-02 ~01:00 UTC — final commercial acceptance pass (Claude Opus 5.5): start at
+> `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Release `c722685` (product save in one
+> PostgreSQL transaction, PR #133). Migration `20261201160000` written, tested and rollback-rehearsed, **awaiting owner
+> approval**. First genuine COD order verified read-only (doc 26 §4). Owner list: doc 31 §2.
+>
 > **2026-12-01 ~14:40 UTC — commerce-acceptance pass (Claude Opus 5.5): start at
 > `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Release `2ebfa78` (atomic product save,
 > collection delete, admin Pakistan time). Walkthrough 12/14 on production (doc 25 §4c). Keepalive window closed

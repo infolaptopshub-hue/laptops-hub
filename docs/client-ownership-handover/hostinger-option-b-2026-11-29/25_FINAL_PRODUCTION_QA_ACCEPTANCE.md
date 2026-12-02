@@ -95,7 +95,37 @@ Evidence of the fixes: isolated `z-owner-acceptance-36-steps.spec.ts` **9/9 pass
 
 CI `quality` green on PR #130 and #131; full isolated owner-acceptance + new specs 38/38 on the WASM build.
 
-## 5. Verdicts
+## 4d. Product-save transaction (2026-12-01/02, PR #133, release `c722685`)
+
+An independent review of PR #130 was right on four points:
+- Its "atomic" save was several requests plus undo steps.
+- Undo errors were ignored.
+- A concurrent order could defeat the compensation.
+- "Nothing was changed" was claimed without proof.
+
+Same class of risk found in the variant matrix: it re-read stock outside any lock and then wrote absolute counts, so
+an order placed in between could be overwritten.
+
+**Resolution:**
+- `save_product_edit` writes all of the following in one PostgreSQL transaction under row locks:
+  - stock, with the same ledger row as `adjust_inventory`;
+  - the variant and the product fields;
+  - the make-sellable rule and the audit row.
+- Stale stock, a field another editor changed, and a foreign variant are refused under the lock.
+- The form sends only the fields it changed.
+- `sync_product_variants` locks variant rows and keeps a concurrent order's stock.
+- Migration `20261201160000` is additive (2 functions) and backwards compatible. Production's current
+  `sync_product_variants` equals the repository version (checked against the schema backup); the rollback script
+  restores it. Rollback rehearsed locally: down → product count unchanged → up again, anon has no execute.
+
+| Evidence | Result |
+|---|---|
+| Isolated `p0-product-save-atomic.spec.ts`: 10 failure-injection and concurrency tests (row-lock order during an edit; failure in the last write; audit-row failure; stale field / price; matrix concurrent order; fallback without the function) | **PASS 10/10** |
+| Clean reset run: atomic + stock + 36-step acceptance | **PASS 22/22** |
+| Product-related isolated specs (11 files) | 42 passed on the first run. 2 failures: the stock spec caught a real form bug (the post-save basis), fixed before merge; 1 media step failed then passed on rerun (flaky, unrelated) |
+| CI `quality` on the PR and on main | **PASS** |
+| Production | `c722685` live; health, COD 400, key pages 200. **Migration NOT applied** (owner approval). Until then the route uses the earlier path, which now reports a partial save honestly |
+
 
 | Area | Verdict |
 |---|---|

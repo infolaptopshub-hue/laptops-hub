@@ -28,3 +28,42 @@
 | D-B6 | Merge draft PR #117 | merge / keep as draft | **DONE 2026-11-30:** merged on the owner's approval (`232e2fa`); `main` CI and the Vercel production deploy succeeded. |
 | D-B7 | Delete the staging website when finished | `hosting websites delete` on the exact staging domain | after the decision |
 | D-B8 | Product images hosted on `cdn.shopify.com` (964 rows) | keep as is / copy into Supabase `cms-media` and rewrite the rows (data change) | images backed up 2026-11-30 (doc 23 §2); owner decides before closing the Shopify store |
+
+## 3. D-B8 — product images: migration plan (prepared 2026-12-01, NOT executed)
+
+**Today:**
+- All 964 `product_media` rows (705 unique files) load from `cdn.shopify.com`.
+- Their media rights are `pending`.
+- A verified copy of every file (sha256 each) is in the encrypted backup (doc 23 §2b, `SHOPIFY_MEDIA_MANIFEST.json`).
+
+**Risk if the Shopify store is closed first:**
+- Shopify removes the store's files once the store is closed (its CDN URLs stop working).
+- Every product page, collection card, search result and order email would then show broken images. This holds
+  whatever the hosting.
+- **Do not close or downgrade the Shopify store until the migration below has been executed and verified**, or until
+  the owner has replaced the photos.
+
+**Plan.** Each step is reversible, and nothing is published or approved without the owner.
+
+1. **Authorization (owner).** For each image, confirm that Laptops HUB may use it: own photo, or supplier permission.
+   Images that are not authorized are **not migrated**; the owner replaces them with new photos in Admin → product →
+   Media.
+2. **Copy, not move.** For the authorized files, upload the backed-up bytes to Supabase Storage `cms-media` under
+   `products/<handle>/<sha256>.<ext>`. Check each upload's sha256 against the manifest. Production rows are not
+   touched yet.
+3. **Verify.** Every new URL returns 200 with the expected content type and size, from the storefront domain's
+   point of view (CSP `img-src` already allows the Supabase host — check before step 4).
+4. **Switch in batches**, one data change per batch with owner approval (for example 50 products):
+   - Rewrite `product_media.url` from the Shopify URL to the `cms-media` URL in one transaction per batch.
+   - Keep the old URL in an audit row (`product_media.migrate`) so a batch can be reverted with one update.
+   - The storefront refreshes through the normal catalogue refresh.
+5. **Check after each batch.** The PDPs, collection cards and sitemap image entries show the new host, and nothing
+   is broken (the site-health workflow plus a scripted 200 check of every switched URL).
+6. **Rights flag.** `media_approval` / per-image approval is set to approved **only by the owner in Admin** — never by
+   the migration script.
+7. **Only after all authorized images are switched and verified for 7 days** may the Shopify store be closed.
+   Unauthorized images must have been replaced first.
+
+**Rollback:** per batch, restore the old URLs from the audit rows (works while Shopify still serves the files).
+**Effort and capacity:** 91 MB is well within the Supabase Free storage quota. Egress grows with traffic; watch
+usage in the Supabase dashboard after the switch.

@@ -70,6 +70,18 @@ Outbox: 1 row, `accepted` — no stuck rows, no false success. No Vercel depende
 server). **Verdict: KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION.** This reduces but cannot
 eliminate the risk of a pause: Supabase Free can still pause under its own policy (§4).
 
+**Pre-transfer recheck (2026-12-01 15:54 UTC):**
+- `ping_count` **310**, `last_ping_at` 15:50:05 UTC (under 5 minutes old), source
+  `hostinger-notifications-cron:hostinger`; +14 since 14:00:05, about 7.5/h.
+- Outbox: 2 rows, both `accepted` (including the genuine order's staff alert).
+- Configuration preserved:
+  - Hostinger crons `*/30` keepalive and `*/10` notifications;
+  - GitHub `supabase-keepalive`, `notification-retry` and `site-health` still scheduled, all green;
+  - staleness alarm `KEEPALIVE_MAX_GAP_HOURS`.
+- The primary path runs on the Hostinger server and does not use Vercel.
+- **Protection is activity-based, not a guarantee:** Supabase Free may still pause a project under its own policy;
+  restore steps are in §4.
+
 ## 3. Free-plan footprint
 
 About 200 small writes a day to one row, plus outbox reads. Negligible against Free limits; no artificial traffic.

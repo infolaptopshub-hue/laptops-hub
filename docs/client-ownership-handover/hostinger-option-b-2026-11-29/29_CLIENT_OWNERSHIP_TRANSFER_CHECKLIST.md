@@ -30,9 +30,9 @@ What exists today (names only):
 |---|---|---|
 | Repository secret `CRON_SECRET` | Hostinger cron secret | yes (repository secrets move with the repo) — verify |
 | Repository variables `KEEPALIVE_MAX_GAP_HOURS`, `NOTIFY_CRON_URL` | set | yes — verify |
-| Environment `production` | variables: 5 public build values; secret `HOSTINGER_USERNAME`; **`HOSTINGER_API_TOKEN` not yet set** | yes — verify |
+| Environment `production` | variables: 5 public build values; secret `HOSTINGER_USERNAME`; **`HOSTINGER_API_TOKEN` not yet set**; required reviewer = current owner account | yes — verify; reviewer must be changed to the client |
 | Workflows | `ci`, `supabase-keepalive`, `notification-retry`, `site-health`, `hostinger-release` | yes; scheduled workflows may need re-enabling (Actions tab) |
-| Branch protection on `main` | **none** | — set it after transfer (below) |
+| Branch protection on `main` | **set 2026-12-01**: PR required, required check `quality`, no force-push; environment `production` requires approval | rules follow the repository — verify; the client replaces the reviewer with their own approver |
 | Vercel GitHub app | connected to the old owner's Vercel account | **no**: it stops deploying Vercel previews; harmless once Vercel is retired |
 | Visibility | **public** | owner decision: private after the transfer is recommended (old commits contain business contact data; making it private does not erase forks/caches) |
 
@@ -60,3 +60,46 @@ Steps:
 
 Credential rotation (after the client has access, never during a transfer): new `CRON_SECRET` → update Hostinger env
 (full save + redeploy) → `~/.lh-cron-auth` → GitHub secret → run the 3 monitors; only then discard the old one.
+
+## E. Ordered checklist (2026-12-01): who does what, in which order
+
+**Before (owner and engineering):**
+1. Engineering: refresh the encrypted backup **after** the genuine order (database + storage + product images).
+   Record its sha256 in doc 23. Owner: copy it off-site and store the passphrase in a password manager.
+2. Engineering: confirm the following, and record each in doc 22:
+   - `/api/health` = the latest release, and main CI is green;
+   - keepalive fresh (`last_ping_at` < 15 min) and both Hostinger crons `ok`;
+   - outbox has no stuck rows;
+   - DNS answers correctly on Cloudflare, Google and Quad9.
+3. Owner: no release, migration or bulk edit in progress. Note the counts from doc 30 §A.4 (engineering provides
+   them).
+
+**Transfer 1 — Supabase (owner)**, then engineering runs doc 30 §A. It covers:
+- same project ref `xvmmjkrkgznnakcobmww`;
+- database, Auth, Storage, RLS, functions;
+- Hostinger env unchanged;
+- keepalive and notification crons;
+- one checkout quote, and staff sign-in.
+
+**Transfer 2 — GitHub (owner), a day later at the earliest**, then engineering runs doc 30 §B. It covers:
+- Actions secrets and variables, environment `production` and its reviewer;
+- branch protection on `main`;
+- the scheduled workflows (re-enable them if GitHub disabled them);
+- one `build-only` release;
+- local remotes updated.
+
+**After both transfers:**
+| Area | Check / action | Owner of the action |
+|---|---|---|
+| Hostinger deployment access | client hPanel account; `HOSTINGER_API_TOKEN` created by the client and stored as a `production` environment secret; developer access removed | client |
+| Keepalive and notifications | Hostinger crons `*/30` keepalive, `*/10` notifications; GitHub keepalive / notification-retry / site-health still scheduled | engineering verifies |
+| Resend | which account owns `send.laptopshub.pk`; transfer or re-verify on a client account, then a full env save (doc 05 §6) | owner |
+| Google Search Console | Domain property verified (apex TXT kept); client added as Owner | owner |
+| DNS | WebSouls registrar → Hostinger athena/apollo; Hostinger zone in the client account; no change needed | client (already) |
+| Backup custody | encrypted backups in client storage; developer copies deleted after confirmation | owner |
+| Client administrator access | client staff account in Admin → Staff as `owner`; outgoing developer accounts deactivated | owner |
+| Monitoring and recovery | failed-workflow emails reach the client; Supabase org emails reach the client; doc 14 rollback and doc 23 restore known to the client | client |
+| Credential rotation | `CRON_SECRET`, then the Supabase service key if desired — only after access is confirmed (above) | engineering with owner |
+| Vercel | kept until **≥ 2026-12-14** and 7 stable days on Hostinger DNS (doc 27 §5); then retired | owner |
+
+Official handover is declared only when both transfers and doc 30 §A and §B have passed.
