@@ -37,6 +37,13 @@ const patchSchema = z
     restore: z.boolean().optional(),
     /** Laptop specs and condition (filters, chips, compare, spec table). Unknown stored keys are kept. */
     specs: specEditSchema.optional(),
+    /**
+     * The values the editor loaded for the fields it changes (same names as above). A field someone else changed
+     * meanwhile makes the whole save fail with 409 stale_product instead of silently overwriting their change.
+     */
+    expected: z.record(z.string(), z.unknown()).optional(),
+    /** The price the editor loaded for the variant whose price it changes (same stale-edit check). */
+    expectedPricePkr: z.number().min(0).max(10_000_000).optional(),
   })
   .superRefine((val, ctx) => {
     if (val.pricePkr !== undefined && !val.variantId) {
@@ -210,63 +217,231 @@ async function handlePATCH(request: Request, ctx: Ctx) {
       }
     }
 
-    // 2. Write, all or nothing. The stock change goes first: it is the only step that can lose a race (an order placed
-    //    meanwhile), and adjust_inventory refuses it atomically. If a later write fails, the earlier ones are undone.
-    const undo: (() => Promise<unknown>)[] = [];
-    const failed = async (status: number, body: Record<string, unknown>) => {
-      for (const step of undo.reverse()) await step().then(undefined, () => undefined);
-      return NextResponse.json(body, { status });
-    };
-
-    if (stockSet) {
-      const set = stockSet;
-      const { error } = await adjustStock(supabase, staff.userId, set.variantId, set.amount, set.expected);
-      if (error) {
-        const code = (error.message || "").match(/[a-z_]+/)?.[0] ?? "adjust_failed";
-        const known = inventoryProblemMessage(code);
-        return NextResponse.json(
-          { error: known ? code : "adjust_failed", message: `${known ?? "The stock could not be changed."} Nothing was saved.` },
-          { status: known ? 409 : 500 },
-        );
-      }
-      undo.push(() => Promise.resolve(adjustStock(supabase, staff.userId, set.variantId, set.expected, set.amount)));
+    // 2. Write everything in ONE PostgreSQL transaction (save_product_edit): stock, variant, product fields, the
+    //    "make sellable on activate" rule and the audit row. Rows are locked, the stock and the changed fields are
+    //    re-checked under the lock, and any failure rolls the whole save back.
+    const expectedProduct: Record<string, unknown> = {};
+    for (const [field, value] of Object.entries(parsed.data.expected ?? {})) {
+      const column = EXPECTED_COLUMNS[field];
+      if (column && column in productPatch) expectedProduct[column] = value ?? null;
     }
+    // Specs are merged with what was read above: refuse if they changed in between (read-modify-write guard).
+    if ("specs" in productPatch) expectedProduct.specs = existing.specs ?? null;
+    const rpcProductPatch = { ...productPatch };
+    delete rpcProductPatch.updated_by;
+    const auditAfter = { ...parsed.data };
+    delete auditAfter.expected;
+    delete auditAfter.expectedPricePkr;
 
-    if (variant && Object.keys(variantPatch).length) {
-      const before = Object.fromEntries(Object.keys(variantPatch).map((k) => [k, variant[k as keyof VariantRow] ?? null]));
-      const { error } = await supabase.from("product_variants").update(variantPatch).eq("id", variant.id).eq("product_id", existing.id);
-      if (error) return failed(500, { error: "server_error", message: "The change could not be saved. Nothing was changed; try again." });
-      const id = variant.id;
-      undo.push(() => Promise.resolve(supabase.from("product_variants").update(before).eq("id", id)));
-    }
-
-    if (Object.keys(productPatch).length > 1) {
-      let { error } = await supabase.from("products").update(productPatch).eq("id", existing.id);
-      if (error) {
-        // Strip columns that may not exist until migration is applied
-        const retry = { ...productPatch };
-        delete retry.summary;
-        delete retry.updated_by;
-        ({ error } = await supabase.from("products").update(retry).eq("id", existing.id));
-      }
-      if (error) return failed(500, { error: "server_error", message: "The change could not be saved. Nothing was changed; try again." });
-    }
-
-    if (parsed.data.status === "active" && existing.status !== "active") await makeSellableOnActivate(supabase, existing.id);
-
-    await supabase.from("audit_logs").insert({
-      actor_user_id: staff.userId,
-      action: "product.patch",
-      entity_type: "products",
-      entity_id: existing.id,
-      before: auditSnapshot(existing),
-      after: parsed.data,
+    const { data: saved, error: rpcErr } = await supabase.rpc("save_product_edit", {
+      payload: {
+        actor_user_id: staff.userId,
+        product_id: existing.id,
+        product_patch: rpcProductPatch,
+        expected_product: expectedProduct,
+        variant_id: variant?.id ?? null,
+        variant_patch: variantPatch,
+        expected_variant:
+          variant && "price_paisa" in variantPatch && parsed.data.expectedPricePkr !== undefined
+            ? { price_paisa: pkrMajorToPaisa(parsed.data.expectedPricePkr) }
+            : {},
+        stock: stockSet ? { amount: stockSet.amount, expected: stockSet.expected } : null,
+        audit_after: auditAfter,
+      },
     });
+    if (rpcErr?.code === "PGRST202") {
+      // The database function is not installed yet (migration pending): the earlier multi-step path.
+      return legacyWrite(supabase, staff.userId, existing, parsed.data, productPatch, variant, variantPatch, stockSet);
+    }
+    if (rpcErr) return saveProblem(rpcErr);
 
-    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+    const result = (saved ?? {}) as { updated_at?: string; product?: Record<string, unknown>; variant?: Record<string, unknown> | null };
+    return NextResponse.json(
+      { ok: true, updatedAt: result.updated_at ?? null, product: result.product ?? null, variant: result.variant ?? null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (e) {
     return staffErrorResponse(e);
   }
+}
+
+/** Editor field name -> products column, for the stale-edit check. */
+const EXPECTED_COLUMNS: Record<string, string> = {
+  title: "title",
+  descriptionSafe: "description_safe",
+  summary: "summary",
+  status: "status",
+  featured: "featured",
+  manufacturer: "manufacturer",
+  productType: "product_type",
+  category: "category",
+  vendor: "merchant_vendor",
+  tags: "tags",
+  seoTitle: "seo_title",
+  seoDescription: "seo_description",
+};
+const FIELD_LABELS: Record<string, string> = {
+  title: "title",
+  description_safe: "description",
+  summary: "summary",
+  status: "status",
+  featured: "featured",
+  manufacturer: "brand",
+  product_type: "product type",
+  category: "category",
+  merchant_vendor: "vendor",
+  tags: "tags",
+  seo_title: "search title",
+  seo_description: "search description",
+  specs: "specifications",
+  price_paisa: "price",
+};
+
+const NOTHING_SAVED = "Nothing was saved.";
+
+/** Maps a save_product_edit failure. A database error means the transaction was rolled back: nothing was saved. */
+function saveProblem(error: { code?: string; message?: string; details?: string | null }) {
+  const code = (error.message || "").match(/^[a-z_]+/)?.[0] ?? "";
+  const detail = error.details ?? "";
+  if (code === "stale_product") {
+    const fields = detail.split(",").filter(Boolean);
+    const names = fields.map((f) => FIELD_LABELS[f] ?? f).join(", ");
+    return NextResponse.json(
+      {
+        error: "stale_product",
+        fields,
+        message: `Someone else changed this product (${names}) after you opened it. Reload the page to see the latest version. ${NOTHING_SAVED}`,
+      },
+      { status: 409 },
+    );
+  }
+  if (code === "stale_quantity") {
+    const current = Number(detail);
+    return NextResponse.json(
+      {
+        error: "stale_quantity",
+        message: `${inventoryProblemMessage("stale_quantity")} Stock is now ${current}. ${NOTHING_SAVED}`,
+        currentQuantity: current,
+      },
+      { status: 409 },
+    );
+  }
+  if (code === "variant_mismatch") {
+    return NextResponse.json(
+      {
+        error: "variant_mismatch",
+        message: `This product's variants were changed (for example in the variant matrix). Reload the page; nothing was saved.`,
+      },
+      { status: 400 },
+    );
+  }
+  if (code === "forbidden") {
+    return NextResponse.json({ error: "forbidden", message: `${inventoryProblemMessage("forbidden")} ${NOTHING_SAVED}` }, { status: 403 });
+  }
+  if (code === "not_found") return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const known = inventoryProblemMessage(code);
+  if (known) return NextResponse.json({ error: code, message: `${known} ${NOTHING_SAVED}` }, { status: 409 });
+  if (/^[0-9A-Z]{5}$/.test(error.code || "")) {
+    // Raised inside the database function: PostgreSQL rolled the whole transaction back.
+    return NextResponse.json({ error: "server_error", message: `The change could not be saved. ${NOTHING_SAVED} Try again.` }, { status: 500 });
+  }
+  // No database answer (network or timeout): the outcome is unknown, so do not claim either way.
+  return NextResponse.json(
+    { error: "save_unconfirmed", message: "The save could not be confirmed. Reload the page to check whether it was saved before trying again." },
+    { status: 502 },
+  );
+}
+
+/**
+ * Earlier multi-step path, used only while the save_product_edit migration is not installed. Each step is undone if a
+ * later one fails; the response says "nothing was saved" only when every undo step succeeded.
+ */
+async function legacyWrite(
+  supabase: Writer,
+  actor: string,
+  existing: Record<string, unknown> & { id: string; status?: string },
+  request: z.infer<typeof patchSchema>,
+  productPatch: Record<string, unknown>,
+  variant: VariantRow | null,
+  variantPatch: Record<string, unknown>,
+  stockSet: { variantId: string; amount: number; expected: number } | null,
+) {
+  const undo: (() => PromiseLike<{ error: unknown }>)[] = [];
+  const failed = async () => {
+    let clean = true;
+    for (const step of undo.reverse()) {
+      const r = await Promise.resolve(step()).then(
+        (x) => x,
+        (e) => ({ error: e }),
+      );
+      if (r.error) clean = false;
+    }
+    if (!clean) {
+      await supabase.from("audit_logs").insert({
+        actor_user_id: actor,
+        action: "product.patch_partial",
+        entity_type: "products",
+        entity_id: existing.id,
+        before: auditSnapshot(existing),
+        after: request,
+      });
+      return NextResponse.json(
+        {
+          error: "partial_save",
+          message: "Part of this change may have been saved. Reload the page and check the product before saving again.",
+        },
+        { status: 500 },
+      );
+    }
+    return NextResponse.json({ error: "server_error", message: `The change could not be saved. ${NOTHING_SAVED} Try again.` }, { status: 500 });
+  };
+
+  if (stockSet) {
+    const set = stockSet;
+    const { error } = await adjustStock(supabase, actor, set.variantId, set.amount, set.expected);
+    if (error) {
+      const code = (error.message || "").match(/[a-z_]+/)?.[0] ?? "adjust_failed";
+      const known = inventoryProblemMessage(code);
+      return NextResponse.json(
+        { error: known ? code : "adjust_failed", message: `${known ?? "The stock could not be changed."} ${NOTHING_SAVED}` },
+        { status: known ? 409 : 500 },
+      );
+    }
+    undo.push(() => adjustStock(supabase, actor, set.variantId, set.expected, set.amount));
+  }
+
+  if (variant && Object.keys(variantPatch).length) {
+    const before = Object.fromEntries(Object.keys(variantPatch).map((k) => [k, variant[k as keyof VariantRow] ?? null]));
+    const { error } = await supabase.from("product_variants").update(variantPatch).eq("id", variant.id).eq("product_id", existing.id);
+    if (error) return failed();
+    const id = variant.id;
+    undo.push(() => supabase.from("product_variants").update(before).eq("id", id));
+  }
+
+  if (Object.keys(productPatch).length > 1) {
+    let { error } = await supabase.from("products").update(productPatch).eq("id", existing.id);
+    if (error) {
+      // Strip columns that may not exist until migration is applied
+      const retry = { ...productPatch };
+      delete retry.summary;
+      delete retry.updated_by;
+      ({ error } = await supabase.from("products").update(retry).eq("id", existing.id));
+    }
+    if (error) return failed();
+  }
+
+  if (request.status === "active" && existing.status !== "active") await makeSellableOnActivate(supabase, existing.id);
+
+  await supabase.from("audit_logs").insert({
+    actor_user_id: actor,
+    action: "product.patch",
+    entity_type: "products",
+    entity_id: existing.id,
+    before: auditSnapshot(existing),
+    after: request,
+  });
+
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /**

@@ -19,6 +19,30 @@ type Variant = {
   quantityOnHand?: number | null;
 };
 
+type Core = {
+  title: string;
+  descriptionSafe: string;
+  status: "draft" | "active" | "archived";
+  featured: boolean;
+  manufacturer: string | null;
+  productType: string | null;
+  category: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+};
+const CORE_FROM_STORED: Record<string, keyof Core> = {
+  title: "title",
+  description_safe: "descriptionSafe",
+  status: "status",
+  featured: "featured",
+  manufacturer: "manufacturer",
+  product_type: "productType",
+  category: "category",
+  seo_title: "seoTitle",
+  seo_description: "seoDescription",
+};
+const same = (a: unknown, b: unknown) => (a ?? "") === (b ?? "") || String(a ?? "") === String(b ?? "");
+
 type Props = {
   handle: string;
   title: string;
@@ -58,6 +82,23 @@ export function ProductEditForm(props: Props) {
     mode: selected?.inventoryMode === "tracked" ? "tracked" : "untracked",
     qty: Number(selected?.quantityOnHand ?? 0),
   });
+  /**
+   * The stored values this editor is based on. A save sends only the fields that differ from them, with these values
+   * as "expected": a field someone else changed meanwhile is refused (409) instead of silently overwritten, and fields
+   * this editor did not touch are never rewritten.
+   */
+  const loadedCore = useRef<Core>({
+    title: props.title,
+    descriptionSafe: props.descriptionSafe,
+    status: props.status,
+    featured: props.featured,
+    manufacturer: props.manufacturer,
+    productType: props.productType,
+    category: props.category,
+    seoTitle: props.seoTitle ?? null,
+    seoDescription: props.seoDescription ?? null,
+  });
+  const loadedPrice = useRef<Record<string, number>>(Object.fromEntries(props.variants.map((v) => [v.id, v.pricePaisa])));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -102,6 +143,7 @@ export function ProductEditForm(props: Props) {
   // pointing at a variant that no longer exists made "Save product" fail with "Variant does not belong to this product."
   const resyncedWhileClean = useRef(false);
   useEffect(() => {
+    for (const v of props.variants) if (loadedPrice.current[v.id] === undefined) loadedPrice.current[v.id] = v.pricePaisa;
     if (props.variants.length === 0 || props.variants.some((v) => v.id === variantId)) return;
     resyncedWhileClean.current = !dirty;
     onVariantChange(props.variants[0].id);
@@ -140,7 +182,7 @@ export function ProductEditForm(props: Props) {
     setMsg(null);
     setErr(null);
     try {
-      const body: Record<string, unknown> = {
+      const current: Core = {
         title,
         descriptionSafe,
         status,
@@ -151,10 +193,22 @@ export function ProductEditForm(props: Props) {
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
       };
+      const body: Record<string, unknown> = {};
+      const expected: Record<string, unknown> = {};
+      for (const key of Object.keys(current) as (keyof Core)[]) {
+        if (same(current[key], loadedCore.current[key])) continue;
+        body[key] = current[key];
+        expected[key] = loadedCore.current[key];
+      }
+      body.expected = expected;
       if (variantId && pricePkr) {
         body.variantId = variantId;
-        body.pricePkr = Number(pricePkr);
-        body.inventoryMode = inventoryMode;
+        const pricePaisa = Math.round(Number(pricePkr) * 100);
+        if (loadedPrice.current[variantId] === undefined || pricePaisa !== loadedPrice.current[variantId]) {
+          body.pricePkr = Number(pricePkr);
+          if (loadedPrice.current[variantId] !== undefined) body.expectedPricePkr = loadedPrice.current[variantId] / 100;
+        }
+        if (inventoryMode !== loadedStock.current.mode) body.inventoryMode = inventoryMode;
         // Send a count only when it was edited (or tracking is being switched on), with the count it was based on:
         // the server refuses it if an order changed the stock meanwhile, instead of silently overwriting it.
         if (inventoryMode !== loadedStock.current.mode || Number(quantityOnHand) !== loadedStock.current.qty) {
@@ -174,6 +228,10 @@ export function ProductEditForm(props: Props) {
           loadedStock.current = { mode: "tracked", qty: data.currentQuantity };
           setQuantityOnHand(String(data.currentQuantity));
         }
+        if (data.error === "stale_product") {
+          setErr(data.message);
+          return;
+        }
         if (data.error === "variant_mismatch") {
           // The variants were replaced (variant matrix) before this page caught up: load the current ones.
           router.refresh();
@@ -184,6 +242,17 @@ export function ProductEditForm(props: Props) {
         return;
       }
       loadedStock.current = { mode: inventoryMode, qty: Number(quantityOnHand) };
+      // Base the next save on what was stored for the fields this save SENT (the server may normalise, e.g. the
+      // brand's spelling). Fields it did not send keep the value on screen as their basis: if someone else changed
+      // one meanwhile, a later edit of it is still refused instead of overwriting their change. Same for price/stock.
+      const stored = (data.product ?? null) as Record<string, unknown> | null;
+      const next = { ...loadedCore.current };
+      for (const [col, key] of Object.entries(CORE_FROM_STORED)) {
+        if (!(key in body)) continue;
+        (next as Record<string, unknown>)[key] = stored && col in stored ? stored[col] : current[key];
+      }
+      loadedCore.current = next;
+      if (variantId && "pricePkr" in body) loadedPrice.current[variantId] = Math.round(Number(pricePkr) * 100);
       setBaseline(snapshot);
       setMsg("Product saved.");
       router.refresh();
