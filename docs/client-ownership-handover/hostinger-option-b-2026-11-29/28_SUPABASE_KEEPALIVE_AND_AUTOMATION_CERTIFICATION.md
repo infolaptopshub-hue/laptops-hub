@@ -82,6 +82,24 @@ eliminate the risk of a pause: Supabase Free can still pause under its own polic
 - **Protection is activity-based, not a guarantee:** Supabase Free may still pause a project under its own policy;
   restore steps are in §4.
 
+**Final pre-transfer verification (2026-12-02 01:33 UTC):**
+- `ping_count` **388**, `last_ping_at` 01:30:02 UTC, source `hostinger-cron`: +78 since 15:50 (about 8.1/h),
+  overnight with no customer traffic, so the schedule alone advances the heartbeat.
+- Hostinger cron `5DuBlfHYoD` `*/30` and `YhXqQusivB` `*/10`: both outputs `{"output":"ok"}`.
+- Cron endpoints without the secret → 401.
+- GitHub `supabase-keepalive`, `notification-retry`, `site-health`: last scheduled runs all success;
+  `KEEPALIVE_MAX_GAP_HOURS=2`.
+- Failure verdicts (missing secret, read-only fallback, unchanged counter, unreachable DB) are covered by unit tests
+  `keepalive-run` and `cron-notifications-keepalive`, which pass. Outbox: 2 rows `accepted`, no duplicates (lease +
+  provider idempotency key).
+
+**After each ownership transfer, check:**
+1. The next `:00`/`:30` cron advances `ping_count` with source `hostinger-*`.
+2. Both Hostinger cron outputs read `ok`.
+3. Run `supabase-keepalive` and `notification-retry` in GitHub: green.
+4. Confirm `CRON_SECRET` and `NOTIFY_CRON_URL` still exist in the new repository.
+5. The Supabase dashboard shows the project ACTIVE_HEALTHY in the client organisation.
+
 ## 3. Free-plan footprint
 
 About 200 small writes a day to one row, plus outbox reads. Negligible against Free limits; no artificial traffic.

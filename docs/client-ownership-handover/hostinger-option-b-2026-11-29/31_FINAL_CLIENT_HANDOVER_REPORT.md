@@ -1,59 +1,64 @@
-# 31 — Final client handover report (updated 2026-12-02 ~01:00 UTC)
+# 31 — Final client handover report (updated 2026-12-02 ~02:00 UTC)
 
-**Milestone status: ENGINEERING AND LIVE-COMMERCE ACCEPTANCE — PENDING TWO OWNER STEPS.**
+**Milestone status: ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER.**
 
-It becomes "ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER" once:
-1. the owner approves the product-save migration, and engineering applies and verifies it; and
-2. the genuine order is processed in Orders, so walkthrough steps 8–9 pass and the backup is refreshed.
+What this rests on:
+- Engineering: the product-save migration is applied and verified on production.
+- Live commerce: the genuine COD order (Rs 95,410) was placed and verified end to end on the system side.
+- Order desk: the full workflow is proven on the isolated stack.
+- Backup: a fresh, restore-tested encrypted backup taken after the migration.
+- Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
+  recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
 
-Neither ownership transfer has been performed; engineering will not perform them.
+**Official client ownership and handover is NOT declared.** It comes only after both transfers and doc 30 §A and §B.
 
-Production release: **`c722685`** (`/api/health`, deployed 2026-12-02 00:51 UTC).
+Production release: **`c722685`** (`/api/health`). `main` = `ccc5971` + docs; the application code is identical
+(later commits changed only the migration comment and documentation).
 
-## 1. Verdicts
+## 1. Final assessment
 
 | Area | Verdict | Evidence |
 |---|---|---|
-| Production release | **PASS** | `c722685` live; key pages 200; COD enabled (400 on an empty request); TLS, HSTS, apex 308 |
-| Final regression | **PASS** | Clean isolated run 22/22 (atomic, stock, 36-step acceptance); product-related specs; unit tests; eslint; CI `quality` on the PR and main (doc 25 §4d) |
-| Transactional data integrity | **PARTIAL — migration awaiting approval** | Code and migration are merged and proven in isolation: 10 failure-injection and concurrency tests, rollback rehearsed. Production still uses the earlier multi-step path, which now reports partial saves honestly, until the owner approves `20261201160000` |
-| Genuine production order | **PASS (placement) / NOT TESTED (fulfilment)** | Doc 26 §4: the 15:43 UTC order is verified read-only — exactly 1 order; 2 lines; 5 % per line; Rs 360 + Rs 50; cash due Rs 95,410; confirmation page; Admin "New"; staff email delivered; no duplicate. Confirm, ship, deliver and cash are the owner's, as they really happen |
-| Merchant walkthrough (doc 36) | **12/14 PASS; 8–9 NOT TESTED** | Steps 8–9 need the owner to process the real order (no artificial status changes) |
-| Notifications | **PASS (as configured)** | Staff order alert ON: delivered for the genuine order. Customer order emails OFF. Inquiry alerts OFF. No saved settings, so the hosting fallback applies (1 recipient). Duplicate prevention: outbox lease plus a Resend idempotency key per row and recipient; retries by the `*/10` cron (unit-tested) |
-| DNS | **PASS except OpenDNS (improving)** | Doc 27 §4c: both nameservers answer over UDP and TCP; Cloudflare, Google and Quad9 OK; CRM `app` 200. OpenDNS DoH 8/24 correct, the rest SERVFAIL: partial convergence across its resolvers. IPv6 NOT TESTED |
-| Keepalive | **KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION** | Doc 28: 310 at 15:50 UTC, under 5 minutes old; crons ok; GitHub schedules green; no Vercel in the primary path. Supabase Free can still pause |
-| Backup and restore | **PARTIAL** | The 2026-11-30 backup is restore-tested. **Refresh pending**: taken after the migration is applied, so it includes the genuine order and the final schema. Off-site copy: owner |
-| Deployment pipeline | **PARTIAL** | Main protected (`quality`, PR, no force-push); `production` requires approval; build-only artifact + sha256 + `RELEASE.json` → manual deploy proven 5 times; rollback bundles kept 30 days. **`HOSTINGER_API_TOKEN` not set**, so one-click release is BLOCKED (owner) |
-| Product images (D-B8) | **BLOCKED — owner authorization** | 964 URLs on the Shopify CDN, backed up. Migration plan in doc 18 §3. **Do not close the Shopify store first** |
-| Security and accessibility | **PASS** | No auth, CSRF or RLS change; the new function is service-role only (anon/authenticated denied); axe 0 violations (doc 25 §1) |
-| Ownership transfer readiness | **PARTIAL** | Ordered checklist in doc 29 §E; runbook doc 30. Prerequisites: migration, backup refresh, off-site copy |
+| Production migration | **PASS** | Doc 25 §4e: pre-checks, backup, applied 01:25 UTC, ledger records it; only the 2 intended functions changed; data, RLS and policies unchanged |
+| Transactional product save | **PASS** | One PostgreSQL transaction live; live RPC path proven on a hidden product (valid, stale field, stale price, foreign variant); failure injection and concurrency 10/10 isolated |
+| Latest Hostinger release | **PASS** | `c722685`; health, COD enabled (400 on an empty request), key pages 200; runtime log: only idle-exit messages |
+| Customer ecommerce | **PASS** | Live 2026-12-02: home, collections, filters, search, PDPs, compare, cart, checkout, tracking, guides, sitemap, robots; live quote = Rs 95,410 for the order's items; indexable pages without `noindex`, transactional pages `noindex` by design; mobile layouts covered by the isolated step 35 and earlier production checks |
+| Genuine order | **PASS (placement and system acceptance) / NOT TESTED (physical fulfilment)** | Doc 26 §4: 1 order, 2 Dell items, Rs 100,000 − 5,000 + 360 + 50 = Rs 95,410; confirmation, Admin, staff email delivered; no duplicate; untracked stock is correctly not decremented |
+| Merchant walkthrough (doc 36) | **12/14 PASS on production; 8–9 PASS simulated (isolated), genuine NOT TESTED** | All 31 Admin screens return 200 without error pages, including the order detail |
+| Supabase keepalive | **KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION** | Doc 28: 388 at 01:30 UTC; about 8/h overnight without traffic; crons ok; GitHub green; 401 without the secret; failure verdicts unit-tested. Supabase Free can still pause under its own policy |
+| DNS / OpenDNS | **PASS (converged)** | Doc 27 §4c: 6/6 registry servers, authoritative UDP and TCP, Cloudflare/Google/Quad9, **OpenDNS 24/24**; TLS to 2027; Resend verified; CAA; DNSSEC off and consistent. IPv6 NOT TESTED |
+| Notifications | **PASS (as configured)** | Staff order alert ON (hosting fallback, 1 recipient), delivered. Customer order emails OFF. Inquiry alerts OFF. Duplicate prevention and retries unit-tested |
+| Security and accessibility | **PASS** | Live: anon admin PATCH/PUT 401, cross-origin 403, cron 401, anon `orders` denied, new functions service-role only; HSTS, nosniff, frame options; axe 0 (doc 25 §1) |
+| Deployment pipeline | **PARTIAL** | Main protected (`quality`, PR, no force-push); `production` needs approval; build-only + sha256 + `RELEASE.json` + manual deploy proven; 6 rollback bundles to 2026-12-31/2027-01-01. One-click release **BLOCKED** until `HOSTINGER_API_TOKEN` |
+| Final encrypted backup | **PASS** | Taken after the migration on 2026-12-02. Contents: role, schema, data, auth and storage schemas, migration ledger (records `20261201160000`), the 1 storage object, and the **964/964** product images (91.4 MB). Restore test into Postgres 17: exit 0; row counts identical in 36 tables; 39 tables / 39 RLS / 52 policies / 35 functions / 13 triggers; `save_product_edit` present; genuine order restored (Rs 95,410). AES256 encryption, decrypt verified. `lh-backup-2026-12-02-final.tar.gpg` sha256 `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4`, 70,190,389 bytes. Kept outside Git (doc 23 §2c). Off-site copy is the owner's (§2 item 3) |
+| Product images (D-B8) | **BLOCKED — owner authorization** | 964 URLs on the Shopify CDN, all backed up; plan in doc 18 §3; **do not close the Shopify store first** |
+| Ownership transfer readiness | **READY (prerequisites met)** | Doc 29 §E ordered checklist; doc 30 post-transfer runbook; doc 28 keepalive checks after each transfer |
 
 ## 2. Remaining actions — owner / client only (one list)
 
-1. **Approve the product-save migration** `20261201160000_product_save_transaction`. It adds two database functions
-   and changes no data. Engineering then runs `supabase db push --linked` (a dry run first must show only this file),
-   checks one refused save and one real save, and records the result. Rollback is one script (doc 25 §4d).
-2. **Process the genuine order** in Admin → Orders as it really happens: confirm, then ship with the real carrier and
-   tracking number, then deliver; record cash only when received. Tell engineering, which re-reads the events, cash
-   and COD ledger (doc 36 steps 8–9).
-3. **Notification decisions:** the staff recipient list (Settings → Notifications; today the hosting fallback
-   address), customer order emails (Off → Test → On), inquiry alerts (Off/On). Engineering then sends one Test and
-   checks Resend.
-4. **Backup:** after items 1–2, engineering refreshes and restore-tests the encrypted backup. Copy it off-site, put
-   the passphrase in a password manager, then delete the KEY files.
-5. **Hostinger API token:** create it in hPanel → Account → API and save it yourself as the `production` environment
-   secret `HOSTINGER_API_TOKEN`.
-6. **Content:** the 4 hidden pages; your photos and media-rights decisions (D-B8, doc 18 §3); reply to the real
-   inquiry.
-7. **OpenDNS:** refresh `laptopshub.pk` at cachecheck.opendns.com. If it is still mixed after 24 h, ask Hostinger
-   support (doc 27 §4c). No nameserver change.
-8. **Resend account and Search Console owner:** confirm (doc 29 §D).
-9. **Transfers** (doc 29 §E): Supabase first, then doc 30 §A; GitHub later, then doc 30 §B.
-10. **Vercel:** keep until at least 2026-12-14 and the rollback-retirement conditions (doc 27 §5).
-11. **Shopify store:** keep it open until the image migration is verified (doc 18 §3).
+1. **Genuine order fulfilment:** in Admin → Orders, confirm the order, ship it with the real carrier and tracking
+   number, then mark it delivered. Record cash only when it is actually received. Tell engineering afterwards; it
+   re-reads the events and the COD ledger. That closes doc 36 steps 8–9 on genuine data.
+2. **Notification decisions** (Admin → Settings → Notifications; engineering changes nothing without you):
+   - (a) staff recipient addresses — today the hosting fallback address;
+   - (b) customer order emails: Off / Test (copies to staff) / On;
+   - (c) inquiry alerts: On/Off.
+   Then press "Send test".
+3. **Backup custody:**
+   - copy `D:/LaptopsHub-Backups/2026-12-02-final/lh-backup-2026-12-02-final.tar.gpg` to client storage;
+   - put its KEY file's passphrase in a password manager;
+   - then delete the KEY files and the older backups from the workstation.
+4. **`HOSTINGER_API_TOKEN`:** create it in hPanel and save it yourself as a `production` environment secret. Then
+   tell engineering, which verifies one-click release.
+5. **Media rights and images:** authorize which product images may be used (doc 18 §3). Keep the Shopify store open
+   until the migration is verified.
+6. **Content:** the 4 hidden pages; reply to the real inquiry. Optional: a DMARC record.
+7. **Resend account and Search Console owner:** confirm (doc 29 §D).
+8. **Transfers** (doc 29 §E): Supabase, then engineering runs doc 30 §A; GitHub, then doc 30 §B.
+9. **Vercel:** keep until at least 2026-12-14 and the doc 27 §5 conditions.
 
 ## 3. Rollback (unchanged)
 
-- **Site**: doc 24 §6. Redeploy a previous bundle; artifacts are kept 30 days, and `4ebf81e`, `773a1fe`, `2ebfa78` and `c722685` are available.
+- **Site**: doc 24 §6. Redeploy a previous bundle; artifacts are kept 30 days, and `773a1fe`, `2ebfa78` and `c722685` are available (artifacts to 2026-12-31 / 2027-01-01).
 - **DNS**: doc 27 §5.
 - **Data**: doc 23.

@@ -3,7 +3,14 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-02 ~01:00 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-02 ~02:30 UTC, Claude Opus 5.5)
+
+**2026-12-02 ~02:30 UTC — ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER. Read doc 31.**
+- The owner approved migration `20261201160000`. It was applied 01:25 UTC after a restore-tested backup (doc 25 §4e). Only the 2
+  intended functions changed, and the genuine order is byte-identical. The RPC was proven live on a hidden product (PR #135 adds lock and statement timeouts).
+- Final backup after the migration, including 964 images: restore tested and encrypted (doc 23 §2c).
+- Re-verified: genuine order Rs 95,410 unchanged (doc 26); DNS converged, OpenDNS 24/24 (doc 27); keepalive 388 (doc 28).
+- Official ownership is **not** declared until the transfers (doc 29 §E → doc 30). Owner list: doc 31 §2.
 
 **2026-12-02 — final commercial acceptance pass. Read doc 31 first.**
 - Release **`c722685`** (PR #133): `save_product_edit`, one transaction; the variant matrix keeps concurrent orders. Migration

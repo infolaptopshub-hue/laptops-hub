@@ -124,12 +124,40 @@ an order placed in between could be overwritten.
 | Clean reset run: atomic + stock + 36-step acceptance | **PASS 22/22** |
 | Product-related isolated specs (11 files) | 42 passed on the first run. 2 failures: the stock spec caught a real form bug (the post-save basis), fixed before merge; 1 media step failed then passed on rerun (flaky, unrelated) |
 | CI `quality` on the PR and on main | **PASS** |
-| Production | `c722685` live; health, COD 400, key pages 200. **Migration NOT applied** (owner approval). Until then the route uses the earlier path, which now reports a partial save honestly |
+| Production | `c722685` live; health, COD 400, key pages 200. **Migration NOT applied at that time** (applied 2026-12-02 after owner approval, §4e). Until then the route uses the earlier path, which now reports a partial save honestly |
 
+
+## 4e. Migration `20261201160000` applied to production (owner-approved 2026-12-02)
+
+**Before (all PASS):**
+- Linked ref is `xvmmjkrkgznnakcobmww`; the production ledger is aligned through `20261126160000`; the `db push
+  --dry-run` would push only `20261201160000`.
+- Fresh encrypted pre-migration backup `2026-12-02-pre-migration`: restore exit 0; 36/36 tables identical; the genuine
+  order restored; decrypt verified.
+- Production `sync_product_variants` is byte-identical to the repository version (md5 matches with CRLF line
+  endings); the rollback script restores it.
+- The CLI applies a migration file in one transaction (local probe: a failing second statement left nothing). Added
+  `SET LOCAL lock_timeout 5s / statement_timeout 60s` (PR #135) before applying.
+
+**Applied:** `supabase db push --linked` at 01:24–01:25 UTC. The ledger records `20261201160000`. A trailing CLI
+helper error (`pg-delta` SSL config, after "Finished") did not affect the migration.
+
+**After (all PASS):**
+
+| Check | Result |
+|---|---|
+| Functions | `save_product_edit` exists, SECURITY DEFINER; execute: service_role yes, anon **no**, authenticated **no**. `sync_product_variants` = the reviewed version (`keep_quantity`); anon/authenticated **no** |
+| Data and policies | Before/after snapshot of 16 fields: products 235, variants 237, orders 2, order items 4, active staff 2, Auth users 2, ledger rows 3, audit 72, 52 policies, RLS 39/39 — **unchanged**. Genuine order row and items: identical md5 |
+| REST | anon `rpc/save_product_edit` → 401 (42501); service role → 400 `invalid_payload` (reachable) |
+| Live app uses the RPC | Admin session, hidden soft-deleted product `walkthrough-test-qa` only: valid save 200 with the stored values in the response (RPC path; the fallback returns none); stale field → 409 `stale_product`; stale price → 409; another product's variant → 400. DB afterwards: price unchanged, SEO text restored, exactly 2 `product.patch` audit rows (the 2 real saves), storefront 404 |
+| Failure injection and concurrency | Isolated stack only (§4d, 10/10) — never on real inventory |
+
+## 5. Verdicts
 
 | Area | Verdict |
 |---|---|
 | Customer storefront | **PASS** |
 | Security and accessibility (production probes + axe) | **PASS** |
 | Merchant admin | **PARTIAL** — 12 of 14 doc 36 operations proven on production (§4b, §4c); 5 defects fixed (PR #127, #128, #130, #131); steps 8–9 need the genuine order |
-| Genuine production commerce | **NOT TESTED — owner** (doc 26) |
+| Genuine production commerce | **PASS (placement)** — doc 26 §4; fulfilment NOT TESTED (owner) |
+| Product save integrity | **PASS** — one transaction, live on production (§4d–4e) |

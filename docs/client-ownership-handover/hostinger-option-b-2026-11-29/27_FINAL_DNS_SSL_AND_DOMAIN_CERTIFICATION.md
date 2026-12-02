@@ -150,6 +150,24 @@ nameservers is not testable here. No nameserver change made or recommended.
 - The ask to Hostinger support (IPv6 reachability of athena/apollo from AS36692) stays open until OpenDNS answers
   consistently; engineering cannot test IPv6 from this workstation.
 
+**Final closure readings (2026-12-02 01:34–01:42 UTC) — confirmed:**
+- **Registry:** all 6 `.pk` servers (root-c, -e, -s, -x, -c1, -c2) delegate to athena/apollo. root-s answered on a
+  TCP retry.
+- **Authoritative:** athena and apollo answer apex, `www`, `app` and `www.app` → `45.130.228.253` over UDP and TCP;
+  NS, CAA and the Google TXT are intact; both publish AAAA.
+- **Public resolvers:** Cloudflare, Google and Quad9 resolve all 4 names.
+- **OpenDNS DoH: 24/24 correct** for apex/`www`, and `app`/`www.app` correct. OpenDNS has converged; its UDP still
+  times out from this workstation (local path, as before).
+- **TLS:** `laptopshub.pk`/`www` Let's Encrypt to 2027-01-22; `app` to 2027-01-23.
+- **Redirects:** http → https 301; apex → www 308; HSTS 2 years.
+- **Resend:** domain `send.laptopshub.pk` **verified** (API); DKIM `resend._domainkey.send`, SPF and the
+  feedback MX at `send.send` are present.
+- **Records:** CAA `letsencrypt.org`, `sectigo.com`, `pki.goog`; no DS/DNSKEY (DNSSEC off, consistent); no DMARC
+  record (optional, owner).
+
+**DNS verdict: PASS (converged).** The Hostinger support ask is no longer needed for OpenDNS. IPv6 reachability
+stays untested from here.
+
 ## 5. Rollback (new architecture)
 
 1. **Hostinger is authoritative and the site must go back to Vercel:** in hPanel → Domains → laptopshub.pk →
