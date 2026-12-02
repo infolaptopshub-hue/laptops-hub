@@ -3,7 +3,14 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-02 ~02:30 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-02 ~15:00 UTC, Claude Opus 5.5)
+
+**2026-12-02 ~15:00 UTC — final independence phase. Read doc 31 §0 (closure register), then docs 32–35, 39, 40.**
+- Media: `scripts/media/rehost-product-media.mjs`, rehearsed locally. Production dry run: 964 rows, 704 unique
+  files, 71.9 MB, 0 failures, no writes. The production run waits for owner decision D-B8 (doc 32 §5).
+- Backups: daily encrypted logical backup route `/api/cron/backup` + owner tool (doc 34). The key pair is in
+  `D:/LaptopsHub-Backups/daily-backup-keys/` (passphrase in the `KEY-daily-backup-private-key.txt` file, outside Git).
+- Release automation still blocked only on `HOSTINGER_API_TOKEN` (doc 33).
 
 **2026-12-02 ~02:30 UTC — ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER. Read doc 31.**
 - The owner approved migration `20261201160000`. It was applied 01:25 UTC after a restore-tested backup (doc 25 §4e). Only the 2

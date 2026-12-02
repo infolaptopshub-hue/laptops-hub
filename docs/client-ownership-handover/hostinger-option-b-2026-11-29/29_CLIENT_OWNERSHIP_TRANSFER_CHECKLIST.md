@@ -20,7 +20,17 @@ Prerequisites (owner, in the Supabase dashboard; doc 23 §3):
 - [ ] The person transferring is Owner of the current organisation.
 - [ ] Re-read Supabase's current "Transfer project" documentation on the day (requirements change).
 
-Steps: Project → Settings → General → **Transfer project** → choose the client's organisation → confirm.
+- [ ] **Same account in both organisations** (Supabase rule, checked 2026-12-02): the account doing the transfer
+      must be **Owner** of the current organisation **and a member, with an organisation-wide role, of the client's
+      organisation**. The client invites that account into their organisation (Team → Invite), and it accepts. The
+      client removes it after doc 30 §A passes.
+- [ ] The dialog's **preview** shows no blocker: for example a GitHub connection, an overdue invoice, a feature the target
+      plan lacks, or a Vercel-Marketplace-managed organisation (those cannot move into a Supabase-managed one). If it
+      lists a blocker, stop and send it to engineering.
+- [ ] Moving into a Free organisation removes paid add-ons (there are none today), and there is no undo.
+
+Steps: Project → Settings → General → **Transfer project** → choose the client's organisation → check the
+preview → confirm.
 The project reference, URL and API keys are expected to stay the same; doc 30 §A verifies it rather than assuming.
 
 ## C. Transfer B — GitHub repository `mudasarimamofficial/laptops-hub` (same repository)

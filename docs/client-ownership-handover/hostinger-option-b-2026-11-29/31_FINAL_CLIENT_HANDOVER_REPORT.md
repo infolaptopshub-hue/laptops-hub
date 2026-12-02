@@ -15,6 +15,31 @@ What this rests on:
 Production release: **`c722685`** (`/api/health`). `main` = `ccc5971` + docs; the application code is identical
 (later commits changed only the migration comment and documentation).
 
+## 0. Closure register — final independence phase (2026-12-02)
+
+Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering = customers cannot order without it.
+
+| Task | Status | Evidence | Action | Who | Blocks transfer | Blocks ordering |
+|---|---|---|---|---|---|---|
+| Fresh production baseline | PASS | doc 35 §1 | — | engineering | — | — |
+| Product media off Shopify | **BLOCKED** (owner D-B8) | tool + rehearsal + prod dry run 964/964 OK, 0 written (doc 32) | answer D-B8; engineering runs doc 32 §6 | owner → engineering | no | no |
+| Shopify retirement | DEFERRED | doc 32 §6 step 5 | after media run + 7 days | owner | no | no |
+| Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
+| Resend account ownership | **OWNER to confirm** | domain verified, sending works | doc 39 §3 | owner | no | no |
+| One-click release | **BLOCKED** (`HOSTINGER_API_TOKEN`) | doc 33 | doc 33 §2 | owner | no | no |
+| Daily encrypted backup | SUITE_BACKUP | doc 34 §2, §6 | activate on Hostinger | engineering | no | no |
+| Client custody of full backup | OWNER OPERATION | doc 34 §4 | copy + test decrypt | owner | **yes** (doc 29 §A) | no |
+| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | 481 at 12:50 UTC, Hostinger cron source (doc 35 §1) | — | — | no | no |
+| External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
+| DNS / TLS / CRM | PASS | doc 35 §1 | — | — | no | no |
+| Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities | repo visibility choice doc 35 §3 | owner | no | no |
+| Full isolated regression | SUITE_RESULT | doc 35 §8 | — | engineering | no | no |
+| Hidden content pages (5) | OWNER OPERATION | all 404, not linked, not in sitemap (doc 39 §1) | write text in Admin | owner | no | no |
+| Genuine order fulfilment | OWNER OPERATION | placed, unpaid COD, unchanged | normal business | owner | no | no |
+| Vercel retirement | DEFERRED to ≥ 2026-12-14 | doc 35 §6–7 | owner decision then | owner | no | no |
+| Supabase transfer | READY (prerequisites) | doc 29 §B (same-account rule) | owner performs | owner | — | — |
+| GitHub transfer | READY after Supabase §A | doc 29 §C; plan choice doc 35 §3 | owner performs | owner | — | — |
+
 ## 1. Final assessment
 
 | Area | Verdict | Evidence |
