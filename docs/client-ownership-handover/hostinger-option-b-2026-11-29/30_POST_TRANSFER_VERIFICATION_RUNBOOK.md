@@ -13,7 +13,7 @@ A failure here is investigated before the next transfer starts.
 | 4 | Data intact | counts: active products, variants, orders, staff memberships, testimonials vs the pre-transfer note in doc 22 | equal (or explained by real activity) |
 | 5 | Auth | owner signs in at `/admin`; staff list shows 2 active | works |
 | 6 | RLS | anon `select` on `orders` | 42501 / empty |
-| 7 | Migrations | `npx supabase migration list --linked` | 45 aligned |
+| 7 | Migrations | `npx supabase migration list --linked` | aligned through `20261201160000` (incl. `save_product_edit`; anon/authenticated must not execute it) |
 | 8 | Storage | open a `cms-media` image URL | 200 |
 | 9 | Storefront | home, a collection, a PDP | 200 |
 | 10 | Checkout quote | `POST /api/checkout/quote` (city + province + one variant) | `ok:true` with discount |

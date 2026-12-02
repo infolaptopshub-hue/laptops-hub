@@ -96,6 +96,20 @@ its files are deleted, the catalogue loses its images, whatever the host.
   rows. **Not done.**
 - Decision D-B8 (doc 18).
 
+## 2c. Backups of 2026-12-02 (migration `20261201160000`)
+
+Both are outside Git under `D:/LaptopsHub-Backups/`. Each is encrypted with gpg AES256 and has a separate KEY file
+(the owner moves the passphrase to a password manager, then deletes the KEY file).
+
+| Backup | When | Contents | Restore test | sha256 (`.tar.gpg`) |
+|---|---|---|---|---|
+| `2026-12-02-pre-migration/lh-backup-2026-12-02-pre-migration.tar.gpg` (316,248 bytes) | Before the migration | role, schema, data, auth/storage schemas, ledger, storage 1/1 | exit 0; 36 tables identical; 39/39/52/34/13; genuine order restored | `29182e54d6e883697200cba229258cf03d935cd5eebebeb4de158843e4476ed7` |
+| `2026-12-02-final/lh-backup-2026-12-02-final.tar.gpg` (70,190,389 bytes) | After the migration | the above + ledger with `20261201160000` + **964/964 product images** (91.4 MB) | exit 0; 36 tables identical; 39/39/52/**35**/13; `save_product_edit` present; genuine order restored (Rs 95,410) | `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4` |
+
+Superseded and safe to delete: `2026-12-02-pre-migration/*.first-pass.tar.gpg.bak` and its `KEY-…first-pass.txt` (a run
+with wrong paths whose storage and restore steps failed). Never restore an older backup over newer genuine orders
+(doc 23 §5).
+
 ## 3. Transfer prerequisites (owner)
 
 1. The client's Supabase organisation exists, and you are **Owner** in both organisations.

@@ -5,8 +5,9 @@ performs them. Recommended order: **Supabase first** (the store depends on it ev
 
 ## A. Before either transfer
 
-- [ ] A **fresh** encrypted backup exists (the 2026-11-30 06:45 backup predates live orders). Doc 23 §2 procedure;
-      store it off-site in client-controlled storage; record its sha256 in doc 23.
+- [x] A **fresh** encrypted backup exists: `2026-12-02-final` was taken after the migration and the genuine order,
+      restore tested, and its sha256 is in doc 23 §2c (engineering, 2026-12-02).
+- [ ] Owner: store it off-site in client-controlled storage, with the passphrase in a password manager.
 - [ ] Nameserver move finished and stable (doc 27 §4).
 - [ ] No release or migration in progress; GitHub monitors green.
 
@@ -64,8 +65,8 @@ Credential rotation (after the client has access, never during a transfer): new 
 ## E. Ordered checklist (2026-12-01): who does what, in which order
 
 **Before (owner and engineering):**
-1. Engineering: refresh the encrypted backup **after** the genuine order (database + storage + product images).
-   Record its sha256 in doc 23. Owner: copy it off-site and store the passphrase in a password manager.
+1. **Done 2026-12-02 (doc 23 §2c):** Engineering refreshed the encrypted backup after the genuine order and the migration (database,
+   storage and 964 product images), and recorded its sha256 in doc 23. Owner: copy it off-site and store the passphrase in a password manager.
 2. Engineering: confirm the following, and record each in doc 22:
    - `/api/health` = the latest release, and main CI is green;
    - keepalive fresh (`last_ping_at` < 15 min) and both Hostinger crons `ok`;

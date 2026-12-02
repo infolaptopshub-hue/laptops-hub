@@ -1,5 +1,10 @@
 # Resume here
 
+> **2026-12-02 ~02:30 UTC — ENGINEERING AND LIVE-COMMERCE ACCEPTED — READY FOR CLIENT OWNERSHIP TRANSFER (Claude Opus
+> 5.5): start at `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Migration `20261201160000`
+> applied with owner approval and verified (doc 25 §4e). Final restore-tested backup with images (doc 23 §2c). Genuine
+> fulfilment, notification choices, API token, media rights and both transfers are the owner's (doc 31 §2). Ownership not yet declared.
+>
 > **2026-12-02 ~01:00 UTC — final commercial acceptance pass (Claude Opus 5.5): start at
 > `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md`.** Release `c722685` (product save in one
 > PostgreSQL transaction, PR #133). Migration `20261201160000` written, tested and rollback-rehearsed, **awaiting owner
