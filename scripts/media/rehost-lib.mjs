@@ -23,6 +23,38 @@ export function isShopifySource(url) {
   }
 }
 
+function isPrivateHost(hostname) {
+  const h = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) {
+    return true;
+  }
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!v4) return false;
+  const [a, b] = [+v4[1], +v4[2]];
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+/**
+ * SSRF guard for media downloads and verification reads. Allows only https Shopify hosts or the configured
+ * Supabase origin (plus loopback http only when running against local Supabase).
+ */
+export function isAllowedRedirectTarget(url, allowedOrigin, allowLoopback = false) {
+  try {
+    const u = new URL(url);
+    if (u.username || u.password) return false;
+    const loopback = /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(u.hostname);
+    if (allowLoopback && loopback && u.protocol === "http:") {
+      return !allowedOrigin || u.origin === allowedOrigin;
+    }
+    if (u.protocol !== "https:") return false;
+    if (isPrivateHost(u.hostname)) return false;
+    if (isShopifySource(url)) return true;
+    return !!allowedOrigin && u.origin === allowedOrigin;
+  } catch {
+    return false;
+  }
+}
+
 /** Real file type from the leading bytes. Returns { ext, mime } or null (rejected: not an allowed image). */
 export function sniffImage(buf) {
   if (!buf || buf.length < 12) return null;

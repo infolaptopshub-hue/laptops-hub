@@ -3,7 +3,14 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-02 ~15:00 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-03 ~16:40 UTC, Antigravity continuation)
+
+**2026-12-03 ~16:40 UTC — Gate R0/R1/R2 recovery, hardening & full regression verification on `fix/r2-hardening-and-suite-2026-12-03` (from `origin/main` `a878c29`). Read doc 31 §0 and doc 35 §1, §8.**
+- **Git / CI / Live:** `origin/main` = `a878c29` (PR #137 merged; `ci` run `46896679059` PASS; `hostinger-release` build-only run `46897229153` PASS, artifact `15612376845`, 18,659,571 bytes). Production `/api/health` = `c722685` (`#137` not yet deployed).
+- **Hardening (Gate R2):** Added `backup.lock` overlap protection (`409`), `safeMediaDest` path traversal check, and `.part` cleanup in `/api/cron/backup`; added fail-closed `lh.allow_logical_restore = 'yes'` guard in `toSql` (`src/lib/backup/logical-backup.ts`); added `redirect: "manual"` SSRF allowlist (`isAllowedRedirectTarget`) + `MAX_BYTES` streaming cap in `scripts/media/rehost-product-media.mjs`; wired `tests/unit/logical-backup.test.ts` into `test:unit`; fixed ISR cache invalidation in `p1-media-rehost.spec.ts`.
+- **Verification:** `tsc --noEmit` PASS; `npm run lint` PASS (0 errors); `npm run test:unit` PASS (75 files); isolated daily-backup `keygen → export → decrypt → to-sql → psql` drill PASS (fail-closed refusal exit 3; full 38-table restore exit 0). Full isolated Playwright suite (`playwright.isolated.config.ts`): **317 passed, 1 failed, 2 skipped** (1.7 h), including `p1-media-rehost` (`2/2`) and `p1-navigation-editor-g26-g49` (`5/5`). The single failure in `p2-theme-globals-publish.spec.ts` (`beforeAll` stale `.isolated/run-guard`) passed **3/3** on rerun (`seed-isolated.mjs` now clears `.isolated/run-guard`).
+- **Production baseline (2026-12-03):** `xvmmjkrkgznnakcobmww` `ACTIVE_HEALTHY`, migration head `20261201160000`, `system_keepalive` **706** at `16:30:02 UTC` (`hostinger-cron`), 2 orders (`placed`/`unpaid_cod`), 964 media rows (all Shopify CDN, 0 approved), 2 accepted / 0 failed outbox, DNS/TLS/CRM PASS.
+- **Next:** Push/PR/merge `fix/r2-hardening-and-suite-2026-12-03`, build-only + deploy release (owner `HOSTINGER_API_TOKEN` or authenticated `hostinger` CLI), activate daily backup cron/env (`BACKUP_DIR`/`BACKUP_PUBLIC_KEY`), resolve owner decisions (D-B8 media rights, backup custody, Resend/notifications, `HOSTINGER_API_TOKEN`), then Transfer A (Supabase) → doc 30 §A → Transfer B (GitHub) → doc 30 §B.
 
 **2026-12-02 ~15:00 UTC — final independence phase. Read doc 31 §0 (closure register), then docs 32–35, 39, 40.**
 - Media: `scripts/media/rehost-product-media.mjs`, rehearsed locally. Production dry run: 964 rows, 704 unique

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { eligible, isShopifySource, objectPaths, publicUrl, sniffImage, targetGuard } from "../../scripts/media/rehost-lib.mjs";
+import { eligible, isAllowedRedirectTarget, isShopifySource, objectPaths, publicUrl, sniffImage, targetGuard } from "../../scripts/media/rehost-lib.mjs";
 
 // Source detection: only https Shopify hosts.
 assert.equal(isShopifySource("https://cdn.shopify.com/s/files/1/a.jpg?v=1"), true);
@@ -41,5 +41,14 @@ assert.equal(eligible(row("approved"), "approved"), true);
 assert.equal(eligible(row("pending"), "all"), true);
 assert.equal(eligible({ url: "https://x.supabase.co/a.jpg", approval: "approved" }, "all"), false);
 assert.throws(() => eligible(row("approved"), "everything"));
+
+// SSRF / redirect target allowlist.
+const supa = "https://xvmmjkrkgznnakcobmww.supabase.co";
+assert.equal(isAllowedRedirectTarget("https://cdn.shopify.com/s/files/1/a.jpg", supa, false), true);
+assert.equal(isAllowedRedirectTarget(`${supa}/storage/v1/object/public/cms-media/products/a/original.jpg`, supa, false), true);
+assert.equal(isAllowedRedirectTarget("https://169.254.169.254/latest/meta-data", supa, false), false);
+assert.equal(isAllowedRedirectTarget("http://127.0.0.1:54321/storage/v1/object/public/cms-media/x.jpg", supa, false), false);
+assert.equal(isAllowedRedirectTarget("http://127.0.0.1:54321/storage/v1/object/public/cms-media/x.jpg", "http://127.0.0.1:54321", true), true);
+assert.equal(isAllowedRedirectTarget("https://evil.example.org/a.jpg", supa, false), false);
 
 console.log("media-rehost tests passed");

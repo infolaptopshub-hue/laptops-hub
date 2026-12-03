@@ -12,32 +12,31 @@ What this rests on:
 
 **Official client ownership and handover is NOT declared.** It comes only after both transfers and doc 30 §A and §B.
 
-Production release: **`c722685`** (`/api/health`). `main` = `ccc5971` + docs; the application code is identical
-(later commits changed only the migration comment and documentation).
+Production release: **`c722685`** (`/api/health`, verified 2026-12-03). `main` = `a878c29` (PR #137 merged; build-only artifact `15612376845` built in run `46897229153`, not yet deployed). Branch `fix/r2-hardening-and-suite-2026-12-03` adds Gate R2 security/restore hardening and the completed 2026-12-03 isolated regression record.
 
-## 0. Closure register — final independence phase (2026-12-02)
+## 0. Closure register — final independence phase (updated 2026-12-03)
 
 Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering = customers cannot order without it.
 
 | Task | Status | Evidence | Action | Who | Blocks transfer | Blocks ordering |
 |---|---|---|---|---|---|---|
-| Fresh production baseline | PASS | doc 35 §1 | — | engineering | — | — |
-| Product media off Shopify | **BLOCKED** (owner D-B8) | tool + rehearsal + prod dry run 964/964 OK, 0 written (doc 32) | answer D-B8; engineering runs doc 32 §6 | owner → engineering | no | no |
+| Fresh production baseline | PASS | doc 35 §1 (re-verified 2026-12-03) | — | engineering | — | — |
+| Product media off Shopify | **BLOCKED** (owner D-B8) | tool (SSRF/redirect/size-cap hardened) + rehearsal + prod dry run 964/964 OK (704 unique files, 71.9 MB), 0 written (doc 32) | answer D-B8; engineering runs doc 32 §6 | owner → engineering | no | no |
 | Shopify retirement | DEFERRED | doc 32 §6 step 5 | after media run + 7 days | owner | no | no |
-| Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
+| Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off; 2 accepted, 0 failed/pending (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
 | Resend account ownership | **OWNER to confirm** | domain verified, sending works | doc 39 §3 | owner | no | no |
-| One-click release | **BLOCKED** (`HOSTINGER_API_TOKEN`) | doc 33 | doc 33 §2 | owner | no | no |
-| Daily encrypted backup | SUITE_BACKUP | doc 34 §2, §6 | activate on Hostinger | engineering | no | no |
-| Client custody of full backup | OWNER OPERATION | doc 34 §4 | copy + test decrypt | owner | **yes** (doc 29 §A) | no |
-| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | 481 at 12:50 UTC, Hostinger cron source (doc 35 §1) | — | — | no | no |
+| One-click release | **BLOCKED** (`HOSTINGER_API_TOKEN`) | build-only `a878c29` PASS (run `46897229153`, artifact `15612376845`); doc 33 | doc 33 §2 | owner | no | no |
+| Daily encrypted backup | **PARTIAL** (code + unit + isolated restore drill PASS; Hostinger activation awaits release) | `/api/cron/backup` hardened (`backup.lock`, path traversal guard, `.part` cleanup); isolated `keygen → export → decrypt → to-sql → psql` restore drill PASS with fail-closed `lh.allow_logical_restore` guard (doc 34 §2, §5, §6) | deploy release + configure `BACKUP_DIR`/`BACKUP_PUBLIC_KEY` + cron | engineering + owner | no | no |
+| Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-02-final.tar.gpg` sha256 verified on disk (doc 34 §1, §4) | copy + test decrypt | owner | **yes** (doc 29 §A) | no |
+| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | `ping_count` 706 at 2026-12-03 16:30 UTC, `hostinger-cron` (~8.1/h from 645 at 09:01 UTC; doc 35 §1) | — | — | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
-| DNS / TLS / CRM | PASS | doc 35 §1 | — | — | no | no |
-| Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities | repo visibility choice doc 35 §3 | owner | no | no |
-| Full isolated regression | SUITE_RESULT | doc 35 §8 | — | engineering | no | no |
-| Hidden content pages (5) | OWNER OPERATION | all 404, not linked, not in sitemap (doc 39 §1) | write text in Admin | owner | no | no |
-| Genuine order fulfilment | OWNER OPERATION | placed, unpaid COD, unchanged | normal business | owner | no | no |
+| DNS / TLS / CRM | PASS | re-verified 2026-12-03: athena/apollo, 45.130.228.253, Let's Encrypt to Jan 2027, CRM 200 (doc 35 §1) | — | — | no | no |
+| Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |
+| Full isolated regression | **PASS WITH 1 HARNESS RERUN** | `tsc` + `eslint` + 75 unit files PASS; isolated Playwright 317/320 passed (`p1-media-rehost` 2/2, `p1-navigation-editor-g26-g49` 5/5) + `p2-theme-globals-publish` 3/3 rerun after stale `.isolated/run-guard` cleared (doc 35 §8) | — | engineering | no | no |
+| Hidden content pages (5) | OWNER OPERATION | `comparison-guide`, `condition-guide`, `how-to-choose`, `order-inquiries`, `why-laptops-hub` — all `pending`/404, not linked, not in sitemap (doc 39 §1) | write text in Admin | owner | no | no |
+| Genuine order fulfilment | OWNER OPERATION | 2 orders total, both `placed` / `unpaid_cod`, unchanged | normal business | owner | no | no |
 | Vercel retirement | DEFERRED to ≥ 2026-12-14 | doc 35 §6–7 | owner decision then | owner | no | no |
-| Supabase transfer | READY (prerequisites) | doc 29 §B (same-account rule) | owner performs | owner | — | — |
+| Supabase transfer | READY (prerequisites) | `xvmmjkrkgznnakcobmww` `ACTIVE_HEALTHY`; doc 29 §B (same-account rule) | owner performs | owner | — | — |
 | GitHub transfer | READY after Supabase §A | doc 29 §C; plan choice doc 35 §3 | owner performs | owner | — | — |
 
 ## 1. Final assessment

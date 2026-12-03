@@ -20,7 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import {
-  BUCKET, MAX_BYTES, eligible, isShopifySource, objectPaths, publicUrl, sha256, sniffImage, targetGuard,
+  BUCKET, MAX_BYTES, eligible, isAllowedRedirectTarget, isShopifySource, objectPaths, publicUrl, sha256, sniffImage, targetGuard,
 } from "./rehost-lib.mjs";
 
 const args = process.argv.slice(2);
@@ -55,16 +55,70 @@ function die(msg) {
   process.exit(2);
 }
 
+const ALLOWED_ORIGIN = new URL(URL_).origin;
+
+async function readCappedBody(res, maxBytes) {
+  const len = Number(res.headers.get("content-length") || "0");
+  if (len > maxBytes) throw new Error(`too_large ${len}`);
+  if (!res.body) return Buffer.alloc(0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error(`too_large ${total}`);
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, total);
+}
+
+async function fetchOnce(initialUrl) {
+  let cur = initialUrl;
+  for (let hop = 0; hop <= 3; hop++) {
+    if (!isAllowedRedirectTarget(cur, ALLOWED_ORIGIN, !target.hosted)) {
+      throw new Error(`blocked_url ${cur}`);
+    }
+    const r = await fetch(cur, { signal: AbortSignal.timeout(30000), redirect: "manual" });
+    if (r.status >= 300 && r.status < 400) {
+      await r.body?.cancel().catch(() => undefined);
+      const loc = r.headers.get("location");
+      if (!loc) throw new Error(`redirect_missing_location ${r.status}`);
+      cur = new URL(loc, cur).toString();
+      continue;
+    }
+    if (r.status === 404 || r.status === 410) {
+      await r.body?.cancel().catch(() => undefined);
+      return { status: r.status };
+    }
+    if (!r.ok) {
+      await r.body?.cancel().catch(() => undefined);
+      throw new Error(`HTTP ${r.status}`);
+    }
+    const buf = await readCappedBody(r, MAX_BYTES);
+    return { status: r.status, buf, type: r.headers.get("content-type") || "" };
+  }
+  throw new Error("too_many_redirects");
+}
+
 async function fetchRetry(url, tries = 3) {
   let last;
   for (let i = 1; i <= tries; i++) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(30000), redirect: "follow" });
-      if (r.status === 404 || r.status === 410) return { status: r.status };
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return { status: r.status, buf: Buffer.from(await r.arrayBuffer()), type: r.headers.get("content-type") || "" };
+      return await fetchOnce(url);
     } catch (e) {
       last = e;
+      if (/^(blocked_url|too_large|too_many_redirects)/.test(String(e?.message || ""))) {
+        return { status: 0, error: String(e.message) };
+      }
       await new Promise((res) => setTimeout(res, 500 * i * i));
     }
   }
