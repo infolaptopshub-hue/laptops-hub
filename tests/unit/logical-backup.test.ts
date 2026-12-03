@@ -46,6 +46,7 @@ assert.equal((backupConfig({ BACKUP_DIR: "backups", BACKUP_PUBLIC_KEY: b64 }, "/
 assert.equal((backupConfig({ BACKUP_DIR: "/home/u/app/backups", BACKUP_PUBLIC_KEY: b64 }, "/home/u/app") as { reason: string }).reason, "backup_dir_inside_app");
 assert.equal((backupConfig({ BACKUP_DIR: "/home/u/public_html/b", BACKUP_PUBLIC_KEY: b64 }, "/home/u/app") as { reason: string }).reason, "backup_dir_public");
 assert.equal((backupConfig({ BACKUP_DIR: "/home/u/lh-backups", BACKUP_PUBLIC_KEY: "bm90IGEga2V5" }, "/home/u/app") as { reason: string }).reason, "backup_key_invalid");
+assert.equal((backupConfig({ BACKUP_DIR: "/home/u/lh-backups", BACKUP_PUBLIC_KEY: Buffer.from(privateKey).toString("base64") }, "/home/u/app") as { reason: string }).reason, "backup_key_invalid");
 const ok = backupConfig({ BACKUP_DIR: "/home/u/lh-backups", BACKUP_PUBLIC_KEY: b64 }, "/home/u/app");
 assert.ok(ok.ok && ok.pem.includes("BEGIN PUBLIC KEY"));
 
@@ -85,10 +86,12 @@ assert.ok(safeMediaDest("/home/u/lh-backups/media", "products/abc/original.jpg")
 assert.throws(() => safeMediaDest("/home/u/lh-backups/media", "../../etc/passwd"), /unsafe media path/);
 assert.throws(() => safeMediaDest("/home/u/lh-backups/media", "a\\..\\..\\b"), /unsafe media path/);
 
-// Restore SQL fails closed without explicit session guard and when orders exist.
+// Restore SQL fails closed without explicit session guard and on non-empty orders/products/keepalive.
 const sql = toSql(out);
 assert.match(sql, /current_setting\('lh\.allow_logical_restore', true\)/);
 assert.match(sql, /exists \(select 1 from public\.orders\)/);
+assert.match(sql, /exists \(select 1 from public\.products\)/);
+assert.match(sql, /exists \(select 1 from public\.system_keepalive where ping_count > 0\)/);
 
 console.log("logical-backup tests passed");
 })().catch((e) => {

@@ -14,6 +14,13 @@ import fs from "node:fs";
 export const CANONICAL = "https://www.laptopshub.pk";
 export const PROJECT_HOST = "xvmmjkrkgznnakcobmww.supabase.co";
 const SERVER_ONLY = ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "CRON_SECRET"];
+const RUNTIME_ONLY = ["BACKUP_DIR", "BACKUP_PUBLIC_KEY"];
+
+function decodePublicKeyPem(raw) {
+  const s = (raw || "").trim();
+  if (!s) return "";
+  return s.includes("BEGIN PUBLIC KEY") || /PRIVATE KEY/i.test(s) ? s.replace(/\\n/g, "\n") : Buffer.from(s, "base64").toString("utf8");
+}
 
 export function parseEnv(text) {
   const env = {};
@@ -47,13 +54,15 @@ export function checkEnv(env, phase) {
   check("NEXT_PUBLIC_SUPABASE_ANON_KEY", anon.startsWith("sb_publishable_") || jwtRole(anon) === "anon", "must be the anon/publishable key, never service_role");
   check("NEXT_PUBLIC_COD_CHECKOUT_ENABLED", env.NEXT_PUBLIC_COD_CHECKOUT_ENABLED === "true", "must be 'true' at BUILD time (inlined into the browser bundle)");
   for (const [k, v] of Object.entries(env)) {
-    if (k.startsWith("NEXT_PUBLIC_") && (jwtRole(v) === "service_role" || /^(sb_secret_|re_)/.test(v))) check(k, false, "a server secret in a NEXT_PUBLIC_ variable would ship to every browser");
+    if (k.startsWith("NEXT_PUBLIC_") && (jwtRole(v) === "service_role" || /^(sb_secret_|re_)/.test(v) || /PRIVATE KEY/i.test(v))) {
+      check(k, false, "a server secret in a NEXT_PUBLIC_ variable would ship to every browser");
+    }
   }
   check("VERCEL", !env.VERCEL && !env.VERCEL_ENV, "must not be set on Hostinger");
   check("MERCHANT_MUTATIONS_DISABLED", env.MERCHANT_MUTATIONS_DISABLED !== "1", "must be unset in production (it is the emergency write stop)");
 
   if (phase === "build") {
-    for (const k of SERVER_ONLY) check(k, !env[k], "server secret must NOT be in the build env (set it in hPanel only)");
+    for (const k of [...SERVER_ONLY, ...RUNTIME_ONLY]) check(k, !env[k], "runtime/server var must NOT be in the build env (set it in hPanel only)");
     check("COD_CHECKOUT_ENABLED", !env.COD_CHECKOUT_ENABLED, "runtime flag: not part of the build env");
   } else {
     const svc = env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -62,6 +71,13 @@ export function checkEnv(env, phase) {
     check("RESEND_API_URL", !env.RESEND_API_URL, "test-only override: must be unset in production");
     check("CRON_SECRET", (env.CRON_SECRET || "").length >= 32, "required, at least 32 characters, same as the GitHub secret");
     for (const k of ["STORE_FROM_EMAIL", "STORE_NOTIFY_EMAIL"]) check(k, /^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}>?$/i.test((env[k] || "").replace(/^.*</, "")), "required email address");
+    const bDir = (env.BACKUP_DIR || "").trim();
+    const bKey = (env.BACKUP_PUBLIC_KEY || "").trim();
+    if (bDir || bKey) {
+      check("BACKUP_DIR", /^(\/|[A-Za-z]:[\\/])/.test(bDir) && !/public_html/i.test(bDir), "must be an absolute path outside public_html when daily backup is configured");
+      const pem = decodePublicKeyPem(bKey);
+      check("BACKUP_PUBLIC_KEY", pem.includes("BEGIN PUBLIC KEY") && !/PRIVATE KEY/i.test(pem), "must be an RSA public key (never a private key)");
+    }
     if (phase === "prelive") check("COD_CHECKOUT_ENABLED", env.COD_CHECKOUT_ENABLED !== "true", "must stay OFF while the site is reachable on the temporary domain");
     else if (phase === "live") check("COD_CHECKOUT_ENABLED", env.COD_CHECKOUT_ENABLED === "true", "must be 'true' once the canonical domain + TLS are verified");
   }

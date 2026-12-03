@@ -189,7 +189,7 @@ export function backupConfig(env: Record<string, string | undefined> = process.e
   if (!rel.startsWith("..") && !path.isAbsolute(rel)) return { ok: false as const, reason: "backup_dir_inside_app" };
   if (/public_html/i.test(dir)) return { ok: false as const, reason: "backup_dir_public" };
   const pem = raw.includes("BEGIN PUBLIC KEY") ? raw.replace(/\\n/g, "\n") : Buffer.from(raw, "base64").toString("utf8");
-  if (!pem.includes("BEGIN PUBLIC KEY")) return { ok: false as const, reason: "backup_key_invalid" };
+  if (/PRIVATE KEY/i.test(pem) || !pem.includes("BEGIN PUBLIC KEY")) return { ok: false as const, reason: "backup_key_invalid" };
   return { ok: true as const, dir, pem };
 }
 
@@ -200,7 +200,7 @@ function sqlLiteral(json: unknown): string {
   return `${Q}${s}${Q}::jsonb`;
 }
 
-/** Generates psql restore script with fail-closed disposable-DB and empty-orders guards. */
+/** Generates psql restore script with fail-closed disposable-DB and empty-store guards. */
 export function toSql(b: LogicalBackup): string {
   if (b.format !== "laptops-hub-logical-backup" || b.version !== 1) throw new Error("unknown backup format");
   const out: string[] = [
@@ -208,7 +208,14 @@ export function toSql(b: LogicalBackup): string {
     `-- Before running, verify the target is disposable/new (NEVER hosted production) and run: SET lh.allow_logical_restore = 'yes';`,
     "\\set ON_ERROR_STOP on",
     "begin;",
-    "do $$ begin if coalesce(current_setting('lh.allow_logical_restore', true), '') <> 'yes' then raise exception 'refusing restore: verify disposable/new target and run SET lh.allow_logical_restore = ''yes'' first'; end if; if exists (select 1 from public.orders) then raise exception 'target already has orders: restore only into a new, empty database'; end if; end $$;",
+    [
+      "do $$ begin",
+      "  if coalesce(current_setting('lh.allow_logical_restore', true), '') <> 'yes' then raise exception 'refusing restore: verify disposable/new target and run SET lh.allow_logical_restore = ''yes'' first'; end if;",
+      "  if exists (select 1 from public.orders) then raise exception 'target already has orders: restore only into a new, empty database'; end if;",
+      "  if exists (select 1 from public.products) then raise exception 'target already has products: restore only into a fresh disposable database'; end if;",
+      "  if exists (select 1 from public.system_keepalive where ping_count > 0) then raise exception 'target has active keepalive history (ping_count > 0): refusing to overwrite an active database'; end if;",
+      "end $$;",
+    ].join("\n"),
     "set local session_replication_role = replica;",
     `insert into auth.users (instance_id, id, aud, role, email, phone, created_at, updated_at, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, encrypted_password)
 select '00000000-0000-0000-0000-000000000000', (u->>'id')::uuid, 'authenticated', 'authenticated', u->>'email', nullif(u->>'phone', ''),

@@ -49,4 +49,11 @@ assert.ok(fails({ ...RUNTIME, CRON_SECRET: "short" }, "prelive").includes("CRON_
 assert.ok(fails({ ...RUNTIME, RESEND_API_URL: "http://127.0.0.1:4599" }, "prelive").includes("RESEND_API_URL"));
 assert.ok(fails({ ...RUNTIME, MERCHANT_MUTATIONS_DISABLED: "1" }, "live").includes("MERCHANT_MUTATIONS_DISABLED"));
 assert.ok(fails({ ...RUNTIME, SUPABASE_SERVICE_ROLE_KEY: jwt("anon") }, "prelive").includes("SUPABASE_SERVICE_ROLE_KEY"));
+// Daily backup env checks: forbidden in build; paired and public-key-only at runtime.
+const PUB = Buffer.from("-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END PUBLIC KEY-----\n").toString("base64");
+assert.ok(fails({ ...BUILD, BACKUP_PUBLIC_KEY: PUB }, "build").includes("BACKUP_PUBLIC_KEY"));
+assert.deepEqual(fails({ ...RUNTIME, BACKUP_DIR: "/home/u123/lh-backups", BACKUP_PUBLIC_KEY: PUB }, "live"), ["COD_CHECKOUT_ENABLED"]);
+assert.deepEqual(fails({ ...RUNTIME, COD_CHECKOUT_ENABLED: "true", BACKUP_DIR: "/home/u123/lh-backups", BACKUP_PUBLIC_KEY: PUB }, "live"), []);
+assert.ok(fails({ ...RUNTIME, COD_CHECKOUT_ENABLED: "true", BACKUP_DIR: "/home/u123/public_html/b", BACKUP_PUBLIC_KEY: PUB }, "live").includes("BACKUP_DIR"));
+assert.ok(fails({ ...RUNTIME, COD_CHECKOUT_ENABLED: "true", BACKUP_DIR: "/home/u123/lh-backups", BACKUP_PUBLIC_KEY: Buffer.from("-----BEGIN PRIVATE KEY-----\nX\n-----END PRIVATE KEY-----").toString("base64") }, "live").includes("BACKUP_PUBLIC_KEY"));
 console.log("hostinger-preflight: ok");

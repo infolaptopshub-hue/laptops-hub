@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
@@ -81,16 +81,29 @@ async function mirrorMedia(sb: ReturnType<typeof createServiceClient>, dir: stri
           continue;
         }
         const dest = safeMediaDest(root, key);
-        if (fs.existsSync(dest) && fs.statSync(dest).size === Number(o.metadata?.size ?? -1)) {
-          present++;
-          continue;
+        const expectedSize = Number(o.metadata?.size ?? -1);
+        const remoteUpdatedMs = o.updated_at ? Date.parse(o.updated_at) : 0;
+        if (fs.existsSync(dest)) {
+          const st = fs.statSync(dest);
+          if (st.size === expectedSize && (!remoteUpdatedMs || st.mtimeMs >= remoteUpdatedMs)) {
+            present++;
+            continue;
+          }
         }
         const { data: blob, error: e } = await sb.storage.from("cms-media").download(key);
         if (e || !blob) throw new Error(`media download ${key}: ${e?.message}`);
+        const buf = Buffer.from(await blob.arrayBuffer());
+        if (expectedSize > 0 && buf.length !== expectedSize) {
+          throw new Error(`media size mismatch ${key}: expected ${expectedSize}, got ${buf.length}`);
+        }
+        const hashMatch = /^products\/([0-9a-f]{64})\/original\.(?:jpg|png|webp|gif)$/i.exec(key);
+        if (hashMatch && createHash("sha256").update(buf).digest("hex") !== hashMatch[1]) {
+          throw new Error(`media sha256 mismatch ${key}`);
+        }
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         const part = `${dest}.part`;
         try {
-          fs.writeFileSync(part, Buffer.from(await blob.arrayBuffer()));
+          fs.writeFileSync(part, buf);
           fs.renameSync(part, dest);
         } catch (err) {
           fs.rmSync(part, { force: true });
