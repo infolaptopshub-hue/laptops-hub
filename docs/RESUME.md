@@ -1,5 +1,17 @@
 # Resume here
 
+> **2026-12-05 ~01:00 PKT / 2026-12-04 ~20:00 UTC — PRODUCTION DEPLOYED, DAILY BACKUP ACTIVE, PRE-TRANSFER VERIFICATION IN PROGRESS.**
+> - **Live release:** `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (PR #139 merged — homepage presets use Supabase Storage).
+> - **Main branch:** `e8256ee` (documentation updates after deployment).
+> - **Worktree:** `D:\lh-hostinger-option-b` on `main`.
+> - **Daily backup:** Activated at 21:40 UTC. First manual test backup verified (`lh-db-2026-12-04.lhbk`, 196KB, 235 products, 964 media records, 2 orders, 2 auth users). First scheduled execution pending (~49 min from 20:51 UTC).
+> - **Encryption/decryption cycle:** VERIFIED — local export with same keys decrypted successfully.
+> - **Storage inventory:** 2,845 objects (711 unique image hashes × 4 files each + 1 manifest).
+> - **Shopify independence:** Homepage 0 Shopify CDN URLs; PDP 0 Shopify CDN URLs, 71 Supabase URLs.
+> - **Keepalive:** `ping_count` 934 at 2026-12-04 20:30 UTC.
+> - **Remaining:** Verify first scheduled backup execution (21:40 UTC), complete Storage media mirror, client backup custody.
+> - **Next:** Pre-transfer acceptance table, owner operations, then Transfer A (Supabase) → Transfer B (GitHub).
+
 > **2026-12-03 ~20:35 UTC — Gate R0/R1/R2 recovery, backup/preflight hardening & doc reconciliation (Antigravity continuation): start at `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md` §0 and `22_FINAL_LAUNCH_EXECUTION_LEDGER.md` §0.**
 > - **Active worktree & branch:** `D:\lh-hostinger-option-b`, branch `fix/r2-hardening-and-suite-2026-12-03` from `origin/main` (`a878c29`, PR #137 merged; `ci` `46896679059` PASS; `hostinger-release` build-only `46897229153` PASS, artifact `15612376845`). Live `/api/health` = `c722685`.
 > - **Hardening + verification:** `tsc`, `eslint` (0 errors) and `test:unit` (75 files incl. `logical-backup.test.ts` and `hostinger-preflight.test.ts`) PASS; 4-way isolated `keygen → export → decrypt → to-sql → psql` restore drill PASS (refused on missing flag, `ping_count > 0`, and non-empty `products`; restored 38 tables on disposable DB). Full isolated Playwright suite: **317 passed, 1 failed, 2 skipped** (1.7 h; `p1-media-rehost` 2/2, `p1-navigation-editor-g26-g49` 5/5) + `p2-theme-globals-publish` **3/3** rerun after stale `.isolated/run-guard` cleared (`doc 35 §8`).
