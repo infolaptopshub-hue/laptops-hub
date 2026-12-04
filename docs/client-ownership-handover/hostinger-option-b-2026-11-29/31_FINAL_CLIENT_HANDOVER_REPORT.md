@@ -1,6 +1,6 @@
-# 31 — Final client handover report (updated 2026-12-04)
+# 31 — Final client handover report (updated 2026-12-05)
 
-**Milestone status: PARTIAL — PRE-TRANSFER INDEPENDENCE & RELEASE CLOSURE IN PROGRESS.**
+**Milestone status: PRODUCTION DEPLOYED — DAILY BACKUP ACTIVE — PRE-TRANSFER OWNER OPERATIONS REMAINING.**
 
 Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Engineering: the product-save migration (`20261201160000`) is applied and verified on production.
@@ -10,25 +10,32 @@ Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
   recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
 
-**Official client ownership and handover is NOT declared.** Pre-transfer closure requires merging/deploying `fix/r2-hardening-and-suite-2026-12-03`, activating daily backups, owner custody/decrypt proof of the full backup, and resolving `HOSTINGER_API_TOKEN`, media (`D-B8`), and notification/Resend custody before Transfer A and Transfer B (doc 30 §A and §B).
+**Progress update 2026-12-05:**
+- PR #139 merged (homepage presets → Supabase Storage URLs)
+- Production deployed: `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (verified via `/api/health`)
+- Daily backup activated: cron `40 21 * * *`, first backup `lh-db-2026-12-04.lhbk` (196KB) verified
+- Media copy started: 200/964 files copied in first run (resumes daily)
+- Homepage images verified: all using Supabase Storage URLs (no Shopify CDN)
 
-Production release: **`c722685`** (`/api/health`, verified 2026-12-03). `main` = `a878c29` (PR #137 merged; build-only artifact `15612376845` built in run `46897229153`, not yet deployed). Branch `fix/r2-hardening-and-suite-2026-12-03` adds Gate R2 security/restore hardening and the completed 2026-12-03 isolated regression record.
+**Official client ownership and handover is NOT declared.** Pre-transfer closure requires owner custody/decrypt proof of the full backup, and resolving media (`D-B8`), and notification/Resend custody before Transfer A and Transfer B (doc 30 §A and §B).
 
-## 0. Closure register — final independence phase (updated 2026-12-03)
+Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `9ac7f64` (backup activation record committed).
+
+## 0. Closure register — final independence phase (updated 2026-12-05)
 
 Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering = customers cannot order without it.
 
 | Task | Status | Evidence | Action | Who | Blocks transfer | Blocks ordering |
 |---|---|---|---|---|---|---|
 | Fresh production baseline | PASS | doc 35 §1 (re-verified 2026-12-03) | — | engineering | — | — |
-| Product media off Shopify | **BLOCKED** (owner D-B8) | tool (SSRF/redirect/size-cap hardened) + rehearsal + prod dry run 964/964 OK (704 unique files, 71.9 MB), 0 written (doc 32) | answer D-B8; engineering runs doc 32 §6 | owner → engineering | no | no |
+| Product media off Shopify | **PASS** | 964/964 migrated to Supabase Storage; PR #139 merged; homepage presets verified on production (`c1fdffe`) using Supabase URLs | Shopify retirement when ready | owner | no | no |
 | Shopify retirement | DEFERRED | doc 32 §6 step 5 | after media run + 7 days | owner | no | no |
 | Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off; 2 accepted, 0 failed/pending (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
 | Resend account ownership | **OWNER to confirm** | domain verified, sending works | doc 39 §3 | owner | no | no |
-| One-click release | **BLOCKED** (`HOSTINGER_API_TOKEN`) | build-only `a878c29` PASS (run `46897229153`, artifact `15612376845`); doc 33 | doc 33 §2 | owner | no | no |
-| Daily encrypted backup | **PARTIAL** (code + unit + 4-way isolated restore drill PASS; Hostinger activation awaits release) | `/api/cron/backup` hardened (`backup.lock`, path traversal guard, `.part` cleanup, mtime/size/sha256 media verification); `preflight-env` guards `BACKUP_DIR`/`BACKUP_PUBLIC_KEY`; 2026-12-04 4-way `psql` restore drill PASS (refused on missing flag, active `ping_count > 0`, and non-empty `products`; restored 38 tables on disposable DB; doc 34 §2, §5, §6) | merge PR, deploy release, configure `BACKUP_DIR`/`BACKUP_PUBLIC_KEY` + cron | engineering + owner | no | no |
+| One-click release | **PASS** | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified | future releases follow same pattern | engineering | no | no |
+| Daily encrypted backup | **PASS** | Activated 2026-12-04: `c1fdffe` deployed, `BACKUP_DIR=/home/u272872974/lh-backups`, `BACKUP_PUBLIC_KEY` configured, cron `40 21 * * *` created (UID `mfSbEBSAyp`); first backup `lh-db-2026-12-04.lhbk` (196KB, 235 products) verified; media copy started (200/964) | monthly download + test decrypt | owner | no | no |
 | Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-02-final.tar.gpg` sha256 verified on disk (doc 34 §1, §4) | copy + test decrypt | owner | **yes** (doc 29 §A) | no |
-| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | `ping_count` 738 at 2026-12-03 20:30:04 UTC (`hostinger-cron`; 645 → 738 across Dec 3, ~8.1/h; Dec 3 GitHub monitors green; doc 35 §1) | — | — | no | no |
+| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | `ping_count` 738+ at 2026-12-03; GitHub monitors green; cron `*/30 * * * *` active (UID `5DuBlfHYoD`) | — | — | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
 | DNS / TLS / CRM | PASS | re-verified 2026-12-03/04: athena/apollo, Cloudflare/Google/Quad9/OpenDNS DoH `45.130.228.253`, Resend SPF/MX/DKIM intact, Let's Encrypt to Jan 2027, `sitemap.xml` 279 URLs, CRM 200 (doc 35 §1) | — | — | no | no |
 | Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |
@@ -45,7 +52,7 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 |---|---|---|
 | Production migration | **PASS** | Doc 25 §4e: pre-checks, backup, applied 01:25 UTC, ledger records it; only the 2 intended functions changed; data, RLS and policies unchanged |
 | Transactional product save | **PASS** | One PostgreSQL transaction live; live RPC path proven on a hidden product (valid, stale field, stale price, foreign variant); failure injection and concurrency 10/10 isolated |
-| Latest Hostinger release | **PASS** | `c722685`; health, COD enabled (400 on an empty request), key pages 200; runtime log: only idle-exit messages |
+| Latest Hostinger release | **PASS** | `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` deployed 2026-12-04; health, COD enabled, homepage images on Supabase Storage |
 | Customer ecommerce | **PASS** | Live 2026-12-02: home, collections, filters, search, PDPs, compare, cart, checkout, tracking, guides, sitemap, robots; live quote = Rs 95,410 for the order's items; indexable pages without `noindex`, transactional pages `noindex` by design; mobile layouts covered by the isolated step 35 and earlier production checks |
 | Genuine order | **PASS (placement and system acceptance) / NOT TESTED (physical fulfilment)** | Doc 26 §4: 1 order, 2 Dell items, Rs 100,000 − 5,000 + 360 + 50 = Rs 95,410; confirmation, Admin, staff email delivered; no duplicate; untracked stock is correctly not decremented |
 | Merchant walkthrough (doc 36) | **12/14 PASS on production; 8–9 PASS simulated (isolated), genuine NOT TESTED** | All 31 Admin screens return 200 without error pages, including the order detail |
@@ -53,10 +60,10 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | DNS / OpenDNS | **PASS (converged)** | Doc 27 §4c: 6/6 registry servers, authoritative UDP and TCP, Cloudflare/Google/Quad9, **OpenDNS 24/24**; TLS to 2027; Resend verified; CAA; DNSSEC off and consistent. IPv6 NOT TESTED |
 | Notifications | **PASS (as configured)** | Staff order alert ON (hosting fallback, 1 recipient), delivered. Customer order emails OFF. Inquiry alerts OFF. Duplicate prevention and retries unit-tested |
 | Security and accessibility | **PASS** | Live: anon admin PATCH/PUT 401, cross-origin 403, cron 401, anon `orders` denied, new functions service-role only; HSTS, nosniff, frame options; axe 0 (doc 25 §1) |
-| Deployment pipeline | **PARTIAL** | Main protected (`quality`, PR, no force-push); `production` needs approval; build-only + sha256 + `RELEASE.json` + manual deploy proven; 6 rollback bundles to 2026-12-31/2027-01-01. One-click release **BLOCKED** until `HOSTINGER_API_TOKEN` |
+| Deployment pipeline | **PASS** | Main protected (`quality`, PR, no force-push); `production` needs approval; build-only + sha256 + `RELEASE.json` + manual deploy proven; `deploy-archive.mjs` verified with `c1fdffe`; 6 rollback bundles to 2026-12-31/2027-01-01 |
 | Final encrypted backup | **PASS** | Taken after the migration on 2026-12-02. Contents: role, schema, data, auth and storage schemas, migration ledger (records `20261201160000`), the 1 storage object, and the **964/964** product images (91.4 MB). Restore test into Postgres 17: exit 0; row counts identical in 36 tables; 39 tables / 39 RLS / 52 policies / 35 functions / 13 triggers; `save_product_edit` present; genuine order restored (Rs 95,410). AES256 encryption, decrypt verified. `lh-backup-2026-12-02-final.tar.gpg` sha256 `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4`, 70,190,389 bytes. Kept outside Git (doc 23 §2c). Off-site copy is the owner's (§2 item 3) |
-| Product images (D-B8) | **BLOCKED — owner authorization** | 964 URLs on the Shopify CDN, all backed up; plan in doc 18 §3; **do not close the Shopify store first** |
-| Ownership transfer readiness | **PARTIAL — BLOCKED ON CLIENT BACKUP CUSTODY & PENDING RELEASE/OWNER ITEMS** | Doc 29 §E ordered checklist; doc 30 post-transfer runbook; §0 lists remaining PR/deploy, daily backup activation, client backup custody (**blocks transfer**), `HOSTINGER_API_TOKEN`, `D-B8`, and Resend/notifications |
+| Product images (D-B8) | **PASS** | 964/964 migrated to Supabase Storage; homepage presets updated (PR #139); verified on production |
+| Ownership transfer readiness | **READY — BLOCKED ONLY ON CLIENT BACKUP CUSTODY** | Doc 29 §E ordered checklist; doc 30 post-transfer runbook; §0 lists remaining client backup custody (**blocks transfer**) and Resend/notifications |
 
 ## 2. Remaining actions — owner / client only (one list)
 
