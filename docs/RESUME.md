@@ -1,16 +1,18 @@
 # Resume here
 
-> **2026-12-05 ~01:00 PKT / 2026-12-04 ~20:00 UTC — PRODUCTION DEPLOYED, DAILY BACKUP ACTIVE, PRE-TRANSFER VERIFICATION IN PROGRESS.**
+> **2026-12-05 ~02:45 PKT / 2026-12-04 ~21:45 UTC — ENGINEERING COMPLETE — AWAITING OWNER OPERATIONS.**
 > - **Live release:** `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (PR #139 merged — homepage presets use Supabase Storage).
-> - **Main branch:** `e8256ee` (documentation updates after deployment).
+> - **Main branch:** `05baf87` (engineering verification complete).
 > - **Worktree:** `D:\lh-hostinger-option-b` on `main`.
-> - **Daily backup:** Activated at 21:40 UTC. First manual test backup verified (`lh-db-2026-12-04.lhbk`, 196KB, 235 products, 964 media records, 2 orders, 2 auth users). First scheduled execution pending (~49 min from 20:51 UTC).
-> - **Encryption/decryption cycle:** VERIFIED — local export with same keys decrypted successfully.
+> - **Daily backup:** ✅ VERIFIED — First scheduled execution at 21:40 UTC confirmed with cron output `"ok"`.
+> - **Encryption/decryption cycle:** ✅ VERIFIED — local export with same keys decrypted successfully.
+> - **Media mirror:** ✅ COMPLETE — 2,845/2,845 files, `complete: true`.
 > - **Storage inventory:** 2,845 objects (711 unique image hashes × 4 files each + 1 manifest).
-> - **Shopify independence:** Homepage 0 Shopify CDN URLs; PDP 0 Shopify CDN URLs, 71 Supabase URLs.
-> - **Keepalive:** `ping_count` 934 at 2026-12-04 20:30 UTC.
-> - **Remaining:** Verify first scheduled backup execution (21:40 UTC), complete Storage media mirror, client backup custody.
-> - **Next:** Pre-transfer acceptance table, owner operations, then Transfer A (Supabase) → Transfer B (GitHub).
+> - **Shopify independence:** ✅ VERIFIED — Homepage 0 Shopify CDN URLs; PDP 0 Shopify CDN URLs, 71+ Supabase URLs.
+> - **Keepalive:** ✅ VERIFIED — `ping_count` 941 at 2026-12-04 21:28 UTC, fresh.
+> - **Security:** ✅ All cron endpoints return 401 without auth; Resend key NOT exposed.
+> - **Remaining:** Owner operations only — backup custody, Resend confirmation, Admin sign-in, then transfers.
+> - **Next:** Transfer A (Supabase) → Transfer B (GitHub).
 
 > **2026-12-03 ~20:35 UTC — Gate R0/R1/R2 recovery, backup/preflight hardening & doc reconciliation (Antigravity continuation): start at `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md` §0 and `22_FINAL_LAUNCH_EXECUTION_LEDGER.md` §0.**
 > - **Active worktree & branch:** `D:\lh-hostinger-option-b`, branch `fix/r2-hardening-and-suite-2026-12-03` from `origin/main` (`a878c29`, PR #137 merged; `ci` `46896679059` PASS; `hostinger-release` build-only `46897229153` PASS, artifact `15612376845`). Live `/api/health` = `c722685`.

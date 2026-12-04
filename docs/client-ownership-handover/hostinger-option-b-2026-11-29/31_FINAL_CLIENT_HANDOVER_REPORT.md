@@ -10,15 +10,17 @@ Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
   recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
 
-**Progress update 2026-12-05 (21:00 UTC):**
+**Progress update 2026-12-05 (21:45 UTC) — ENGINEERING VERIFICATION COMPLETE:**
 - PR #139 merged (homepage presets → Supabase Storage URLs)
 - Production deployed: `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (verified via `/api/health`)
 - Daily backup activated: cron `40 21 * * *` (UID `mfSbEBSAyp`)
-- **Media mirror COMPLETE:** 2,845/2,845 files, `complete: true` confirmed
-- Encryption/decryption cycle verified locally using same keys
-- Homepage images verified: 0 Shopify CDN URLs; PDP verified: 0 Shopify, 71+ Supabase URLs
-- Keepalive: `ping_count` 934 at 2026-12-04 20:30 UTC
-- Full recovery archive: `lh-backup-2026-12-04-final.tar.gpg` SHA256 verified, 94,914,426 bytes
+- **First scheduled backup execution VERIFIED:** cron output `"ok"` at 21:40 UTC ✅
+- **Media mirror COMPLETE:** 2,845/2,845 files, `complete: true` confirmed ✅
+- Encryption/decryption cycle verified locally using same keys ✅
+- Homepage images verified: 0 Shopify CDN URLs; PDP verified: 0 Shopify, 71+ Supabase URLs ✅
+- Keepalive: `ping_count` 941 at 2026-12-04 21:28 UTC, fresh ✅
+- Full recovery archive: `lh-backup-2026-12-04-final.tar.gpg` SHA256 verified, 94,914,426 bytes ✅
+- Security: All cron endpoints return 401 without auth; Resend key NOT exposed ✅
 
 **Pre-transfer status: ENGINEERING COMPLETE — AWAITING OWNER OPERATIONS.**
 
@@ -27,9 +29,8 @@ Remaining owner operations:
 2. Store passphrase in password manager
 3. Confirm Resend account ownership
 4. Verify independent Admin sign-in
-5. First scheduled backup verification (21:40 UTC)
 
-Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `118fa19` (media mirror completion documented).
+Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `05baf87`.
 
 ## 0. Closure register — final independence phase (updated 2026-12-05)
 
