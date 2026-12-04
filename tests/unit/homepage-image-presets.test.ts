@@ -56,10 +56,36 @@ for (const angle of ["front", "left", "right", "rear"] as const) {
   assert.equal(r.src, STORY_ANGLE_PRESETS[angle].imageUrl);
 }
 
-assert.ok(STORY_ANGLE_PRESETS.front.imageUrl.includes("front"));
-assert.ok(STORY_ANGLE_PRESETS.left.imageUrl.includes("left"));
-assert.ok(STORY_ANGLE_PRESETS.right.imageUrl.includes("right"));
-assert.ok(STORY_ANGLE_PRESETS.rear.imageUrl.includes("rear"));
+const storyUrls = [
+  STORY_ANGLE_PRESETS.front.imageUrl,
+  STORY_ANGLE_PRESETS.left.imageUrl,
+  STORY_ANGLE_PRESETS.right.imageUrl,
+  STORY_ANGLE_PRESETS.rear.imageUrl,
+];
+assert.equal(new Set(storyUrls).size, 4, "story angles must be 4 distinct URLs");
+for (const u of [...storyUrls, HERO_IMAGE_PRESETS.main.imageUrl, HERO_IMAGE_PRESETS.side1.imageUrl, HERO_IMAGE_PRESETS.side2.imageUrl]) {
+  assert.ok(u.startsWith("https://") && u.includes("/storage/v1/object/public/cms-media/products/"), `rehosted URL expected: ${u}`);
+  assert.ok(!u.includes("cdn.shopify.com"), `must not point at Shopify CDN: ${u}`);
+}
+
+for (const slot of ["main", "side1", "side2"] as const) {
+  const r = resolveHeroPresentationImage({
+    slot,
+    productHandle: HERO_IMAGE_PRESETS[slot].handle,
+    settings: { [`${slot}ImageUrl`]: HERO_IMAGE_PRESETS[slot].legacyImageUrl },
+  });
+  assert.equal(r.source, "preset", `${slot} legacy cutout URL must resolve to rehosted preset`);
+  assert.equal(r.src, HERO_IMAGE_PRESETS[slot].imageUrl);
+}
+for (const angle of ["front", "left", "right", "rear"] as const) {
+  const r = resolveStoryAngleImage({
+    angle,
+    productHandle: STORY_ANGLE_PRESETS.handle,
+    settings: { angleImages: { [angle]: STORY_ANGLE_PRESETS[angle].legacyImageUrl } },
+  });
+  assert.equal(r.source, "preset", `${angle} legacy cutout URL must resolve to rehosted preset`);
+  assert.equal(r.src, STORY_ANGLE_PRESETS[angle].imageUrl);
+}
 
 console.log("homepage-image-presets.test.ts: ok");
 
