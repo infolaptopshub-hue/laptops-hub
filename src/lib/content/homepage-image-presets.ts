@@ -15,6 +15,8 @@ export const HERO_IMAGE_PRESETS = {
     handle: HOMEPAGE_DEFAULT_HANDLES.dell,
     brand: "Dell",
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/364e530abec5361f1ba93c04f44ccce030f40032d94ba1d4a0d18c6c2bc59bd5/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-dell-lap.webp?v=1792934111",
     alt: "Dell Latitude laptop — Laptops HUB hero",
     replaces:
@@ -24,6 +26,8 @@ export const HERO_IMAGE_PRESETS = {
     handle: HOMEPAGE_DEFAULT_HANDLES.hp,
     brand: "HP",
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/f03a5d93c8a9bdc24fa0e6f7a9932c155aedaa85c95e83e893cb8626cb8994b7/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-hp-lap.webp?v=1792934111",
     alt: "HP ProBook laptop — Laptops HUB hero",
     replaces:
@@ -33,6 +37,8 @@ export const HERO_IMAGE_PRESETS = {
     handle: HOMEPAGE_DEFAULT_HANDLES.lenovo,
     brand: "Lenovo",
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/d3b93438d4372b34f791139784bc73505ec41bc6b61cc9e31ae43ddf3efb488c/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/laptop-hub-hero-lenovo-lap.webp?v=1792934111",
     alt: "Lenovo ThinkPad laptop — Laptops HUB hero",
     replaces:
@@ -45,6 +51,8 @@ export const STORY_ANGLE_PRESETS = {
   handle: HOMEPAGE_DEFAULT_HANDLES.dell,
   front: {
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/1f8636652dfd5df20bb8cc2cf3ae286bdc63503a076877c70b738463d70a5032/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/dell-second_-home-sec-front.webp?v=1792935242",
     alt: "Dell Latitude — front view",
     replaces:
@@ -52,6 +60,8 @@ export const STORY_ANGLE_PRESETS = {
   },
   left: {
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/451d048ee65cc5f6e2e8dc13c046d287179eb730725f67149e85f1c95db4b38a/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/dell-second_-home-sec-left.webp?v=1792935243",
     alt: "Dell Latitude — left view",
     replaces:
@@ -59,6 +69,8 @@ export const STORY_ANGLE_PRESETS = {
   },
   right: {
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/2cf2aafd5215242277d04ef065797aa956204061a9e407eb14681bd4aa489eb0/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/dell-second_-home-sec-right.webp?v=1792935242",
     alt: "Dell Latitude — right view",
     replaces:
@@ -66,6 +78,8 @@ export const STORY_ANGLE_PRESETS = {
   },
   rear: {
     imageUrl:
+      "https://xvmmjkrkgznnakcobmww.supabase.co/storage/v1/object/public/cms-media/products/ef7eb8f6c4e9bf56d3b0743a362766be03d715a105ca423410a42a23dc4956c6/original.png",
+    legacyImageUrl:
       "https://cdn.shopify.com/s/files/1/0981/4720/5393/files/dell-second_-home-sec-rear.webp?v=1792935243",
     alt: "Dell Latitude — rear view",
     replaces:
@@ -110,7 +124,7 @@ export function resolveHeroPresentationImage(opts: {
   // not a merchant choice: it follows the default rules below, so publishing an unchanged layout renders exactly the
   // built-in page, and a preset photo is never shown on a link to a different product (LH-018).
   const override = httpsUrl(opts.settings?.[key]);
-  if (override && override !== preset.imageUrl) {
+  if (override && override !== preset.imageUrl && override !== preset.legacyImageUrl) {
     const alt = typeof opts.settings?.[altKey] === "string" ? String(opts.settings[altKey]) : preset.alt;
     return { src: override, alt, source: "override", cutout: true };
   }
@@ -144,7 +158,7 @@ export function resolveStoryAngleImage(opts: {
         : preset.alt;
 
   // As for the hero: the stored preset photo is the default, not an override (LH-018).
-  if (override && override !== preset.imageUrl) {
+  if (override && override !== preset.imageUrl && override !== preset.legacyImageUrl) {
     return { src: override, alt: altOverride, source: "override", cutout: true };
   }
 
