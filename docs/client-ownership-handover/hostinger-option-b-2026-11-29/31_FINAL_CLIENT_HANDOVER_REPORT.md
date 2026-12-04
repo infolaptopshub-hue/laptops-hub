@@ -10,16 +10,26 @@ Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
   recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
 
-**Progress update 2026-12-05:**
+**Progress update 2026-12-05 (21:00 UTC):**
 - PR #139 merged (homepage presets → Supabase Storage URLs)
 - Production deployed: `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (verified via `/api/health`)
-- Daily backup activated: cron `40 21 * * *`, first backup `lh-db-2026-12-04.lhbk` (196KB) verified
-- Media copy started: 200/964 files copied in first run (resumes daily)
-- Homepage images verified: all using Supabase Storage URLs (no Shopify CDN)
+- Daily backup activated: cron `40 21 * * *` (UID `mfSbEBSAyp`)
+- **Media mirror COMPLETE:** 2,845/2,845 files, `complete: true` confirmed
+- Encryption/decryption cycle verified locally using same keys
+- Homepage images verified: 0 Shopify CDN URLs; PDP verified: 0 Shopify, 71+ Supabase URLs
+- Keepalive: `ping_count` 934 at 2026-12-04 20:30 UTC
+- Full recovery archive: `lh-backup-2026-12-04-final.tar.gpg` SHA256 verified, 94,914,426 bytes
 
-**Official client ownership and handover is NOT declared.** Pre-transfer closure requires owner custody/decrypt proof of the full backup, and resolving media (`D-B8`), and notification/Resend custody before Transfer A and Transfer B (doc 30 §A and §B).
+**Pre-transfer status: ENGINEERING COMPLETE — AWAITING OWNER OPERATIONS.**
 
-Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `9ac7f64` (backup activation record committed).
+Remaining owner operations:
+1. Copy backup archives to personal storage
+2. Store passphrase in password manager
+3. Confirm Resend account ownership
+4. Verify independent Admin sign-in
+5. First scheduled backup verification (21:40 UTC)
+
+Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `118fa19` (media mirror completion documented).
 
 ## 0. Closure register — final independence phase (updated 2026-12-05)
 
