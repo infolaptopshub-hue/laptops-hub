@@ -1,5 +1,7 @@
 # 14 — Rollback and disaster recovery
 
+> **Update (2026-12-03, Hostinger DNS authoritative):** Authoritative DNS moved to Hostinger (`athena`/`apollo.dns-parking.com`, doc 27 §4b). Rollback no longer uses `vercel dns rm` (an older 2026-11-30 procedure). Hosting rollback is a Hostinger bundle redeploy (§4); emergency DNS rollback to Vercel requires editing the A (`@`) and CNAME (`www`) records in **Hostinger hPanel → DNS** (doc 35 §6).
+
 ## 1. Principle
 
 - **Vercel stays deployable until Hostinger has run production cleanly for 14 days.** Do not delete the Vercel
@@ -21,9 +23,8 @@
 
 ## 3. Rollback steps (owner or engineering with the owner)
 
-1. **DNS:** point `laptopshub.pk` and `www` back to the exact Vercel records recorded **before** cut-over.
-   - The pre-cut-over zone export is saved in doc 13 §2.
-   - Do not touch `app`, MX, SPF, DKIM, DMARC or verification records.
+1. **DNS (in Hostinger hPanel → DNS, since Hostinger DNS is authoritative):** point `@` A → `76.76.21.21` and `www` CNAME → `cname.vercel-dns.com` (and re-verify the domain in Vercel if needed).
+   - Do not touch `app`, MX, SPF, DKIM, DMARC, CAA or Google verification records.
 2. **Vercel:** confirm the production deployment is still "Ready" on the same commit, or redeploy `main`.
 3. **Cron:**
    - Disable the Hostinger cron job (`hosting cron-jobs delete <uid>`; the secret file can stay).

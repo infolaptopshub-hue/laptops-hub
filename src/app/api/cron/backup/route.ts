@@ -1,10 +1,10 @@
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { emailConfigured, sendEmail } from "@/lib/notify/send-email";
-import { backupConfig, backupName, encryptBackup, exportLogical, retained, type ExportClient } from "@/lib/backup/logical-backup";
+import { backupConfig, backupName, encryptBackup, exportLogical, retained, safeMediaDest, type ExportClient } from "@/lib/backup/logical-backup";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +20,31 @@ export const dynamic = "force-dynamic";
  * 200 only when the file was written, read back and its size checked. Failures alert the staff address once a day.
  */
 const MEDIA_BUDGET_MS = 70_000;
+const LOCK_STALE_MS = 15 * 60_000;
+
+function acquireLock(dir: string): { acquired: true; lockPath: string } | { acquired: false } {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const lockPath = path.join(dir, "backup.lock");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.writeFileSync(lockPath, JSON.stringify({ at: new Date().toISOString(), pid: process.pid }), { flag: "wx", mode: 0o600 });
+      return { acquired: true, lockPath };
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException)?.code !== "EEXIST") throw e;
+      try {
+        const st = fs.statSync(lockPath);
+        if (Date.now() - st.mtimeMs > LOCK_STALE_MS) {
+          fs.rmSync(lockPath, { force: true });
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      return { acquired: false };
+    }
+  }
+  return { acquired: false };
+}
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -55,16 +80,35 @@ async function mirrorMedia(sb: ReturnType<typeof createServiceClient>, dir: stri
           if (!(await walk(key))) return false; // a folder
           continue;
         }
-        const dest = path.join(root, ...key.split("/"));
-        if (fs.existsSync(dest) && fs.statSync(dest).size === Number(o.metadata?.size ?? -1)) {
-          present++;
-          continue;
+        const dest = safeMediaDest(root, key);
+        const expectedSize = Number(o.metadata?.size ?? -1);
+        const remoteUpdatedMs = o.updated_at ? Date.parse(o.updated_at) : 0;
+        if (fs.existsSync(dest)) {
+          const st = fs.statSync(dest);
+          if (st.size === expectedSize && (!remoteUpdatedMs || st.mtimeMs >= remoteUpdatedMs)) {
+            present++;
+            continue;
+          }
         }
         const { data: blob, error: e } = await sb.storage.from("cms-media").download(key);
         if (e || !blob) throw new Error(`media download ${key}: ${e?.message}`);
+        const buf = Buffer.from(await blob.arrayBuffer());
+        if (expectedSize > 0 && buf.length !== expectedSize) {
+          throw new Error(`media size mismatch ${key}: expected ${expectedSize}, got ${buf.length}`);
+        }
+        const hashMatch = /^products\/([0-9a-f]{64})\/original\.(?:jpg|png|webp|gif)$/i.exec(key);
+        if (hashMatch && createHash("sha256").update(buf).digest("hex") !== hashMatch[1]) {
+          throw new Error(`media sha256 mismatch ${key}`);
+        }
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.writeFileSync(`${dest}.part`, Buffer.from(await blob.arrayBuffer()));
-        fs.renameSync(`${dest}.part`, dest);
+        const part = `${dest}.part`;
+        try {
+          fs.writeFileSync(part, buf);
+          fs.renameSync(part, dest);
+        } catch (err) {
+          fs.rmSync(part, { force: true });
+          throw err;
+        }
         copied++;
       }
       if ((data || []).length < 1000) return true;
@@ -80,7 +124,13 @@ export async function GET(request: Request) {
   const cfg = backupConfig();
   if (!cfg.ok) return NextResponse.json({ ok: false, error: cfg.reason }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
+  const lock = acquireLock(cfg.dir);
+  if (!lock.acquired) {
+    return NextResponse.json({ ok: false, error: "backup_in_progress" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+  }
+
   const started = Date.now();
+  let partPath: string | null = null;
   try {
     const sb = createServiceClient();
     const now = new Date();
@@ -89,8 +139,10 @@ export async function GET(request: Request) {
     fs.mkdirSync(cfg.dir, { recursive: true, mode: 0o700 });
     const name = backupName(now);
     const dest = path.join(cfg.dir, name);
-    fs.writeFileSync(`${dest}.part`, file, { mode: 0o600 });
-    fs.renameSync(`${dest}.part`, dest);
+    partPath = `${dest}.part`;
+    fs.writeFileSync(partPath, file, { mode: 0o600 });
+    fs.renameSync(partPath, dest);
+    partPath = null;
     if (fs.statSync(dest).size !== file.length) throw new Error("written size mismatch");
 
     const names = fs.readdirSync(cfg.dir).filter((n) => n.startsWith("lh-db-") && n.endsWith(".lhbk"));
@@ -103,8 +155,11 @@ export async function GET(request: Request) {
     fs.writeFileSync(path.join(cfg.dir, "last-backup.json"), JSON.stringify(status, null, 1), { mode: 0o600 });
     return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
+    if (partPath) fs.rmSync(partPath, { force: true });
     const detail = e instanceof Error ? e.message : String(e);
     await alert(detail);
     return NextResponse.json({ ok: false, error: "backup_failed", detail: detail.slice(0, 200) }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  } finally {
+    fs.rmSync(lock.lockPath, { force: true });
   }
 }

@@ -3,7 +3,14 @@
 > **The single persistent record for the launch.** Update after every milestone. A new session resumes from
 > **§0 Resume**, then reads §2 (blockers) and §3 (gates). Facts only; every PASS cites evidence.
 
-## 0. Resume (last update 2026-12-02 ~15:00 UTC, Claude Opus 5.5)
+## 0. Resume (last update 2026-12-03 ~20:35 UTC, Antigravity continuation)
+
+**2026-12-03 ~20:35 UTC — Gate R0/R1/R2 recovery, hardening, 4-way restore drill & doc reconciliation on `fix/r2-hardening-and-suite-2026-12-03` (from `origin/main` `a878c29`). Read doc 31 §0 and doc 35 §1, §8.**
+- **Git / CI / Live:** `origin/main` = `a878c29` (PR #137 merged; `ci` run `46896679059` PASS; `hostinger-release` build-only run `46897229153` PASS, artifact `15612376845`, 18,659,571 bytes). Production `/api/health` = `c722685` (`#137` and R2 hardening not yet deployed).
+- **Hardening (Gate R2 + §4/§5):** Added `backup.lock` overlap protection (`409`), `safeMediaDest` path traversal check, mtime/size/SHA256 media verification, and `.part` cleanup in `/api/cron/backup`; added 4-way disposable-DB guard in `toSql` (`lh.allow_logical_restore = 'yes'`, empty `orders`, empty `products`, `system_keepalive.ping_count = 0`); enforced `BACKUP_DIR`/`BACKUP_PUBLIC_KEY` build-refusal and runtime public-key checks in `scripts/hostinger/preflight-env.mjs`; added `redirect: "manual"` SSRF allowlist + `MAX_BYTES` streaming cap in `scripts/media/rehost-product-media.mjs`; wired `logical-backup.test.ts` into `test:unit`; fixed ISR cache invalidation in `p1-media-rehost.spec.ts`.
+- **Verification:** `tsc --noEmit` PASS; `npm run lint` PASS (0 errors); `npm run test:unit` PASS (75 files); 4-way isolated `keygen → export → decrypt → to-sql → psql` drill PASS (3 refusals exit 3; full 38-table restore exit 0). Full isolated Playwright suite (`playwright.isolated.config.ts`): **317 passed, 1 failed, 2 skipped** (1.7 h, `p1-media-rehost` 2/2, `p1-navigation-editor-g26-g49` 5/5); the 1 failure and 2 auto-skipped tests in `p2-theme-globals-publish.spec.ts` (`beforeAll` stale `.isolated/run-guard`) passed **3/3** on rerun (`seed-isolated.mjs` now clears `.isolated/run-guard`).
+- **Production baseline (2026-12-03 20:35 UTC):** `xvmmjkrkgznnakcobmww` `ACTIVE_HEALTHY`, migration head `20261201160000`, `system_keepalive` **738** at `20:30:04 UTC` (`hostinger-cron`), Dec 3 GitHub monitors (`47071860885`, `47075946296`, `47116841316`) green, 2 orders (`placed`/`unpaid_cod`), 964 media rows (all Shopify CDN, 0 approved), 2 accepted / 0 failed outbox, OpenDNS/Quad9/Google/Cloudflare `45.130.228.253`, Resend SPF/MX/DKIM intact, `sitemap.xml` 279 URLs, CRM 200.
+- **Next:** Owner opens/merges PR for `fix/r2-hardening-and-suite-2026-12-03` (local `gh` hit proxy TLS CA error), adds `HOSTINGER_API_TOKEN`, deploys new `main` release via `hostinger-release`, activates daily backup env/cron, resolves D-B8 media rights + off-site full backup custody + Resend/notifications, then Transfer A (Supabase) → doc 30 §A → Transfer B (GitHub) → doc 30 §B.
 
 **2026-12-02 ~15:00 UTC — final independence phase. Read doc 31 §0 (closure register), then docs 32–35, 39, 40.**
 - Media: `scripts/media/rehost-product-media.mjs`, rehearsed locally. Production dry run: 964 rows, 704 unique
@@ -79,8 +86,7 @@ Vercel teardown (DNS zone move is a separate, planned change: §5). Watch the 3 
 
 **Exact next action (owner):** doc 37 (first genuine order), then doc 36 (walkthrough), then sign off.
 
-**Rollback:** delete the two A records (`npx vercel dns rm <record id>`, ids in doc 24 §7). Vercel serves again
-within the TTL.
+**Rollback (historical 2026-11-30 Vercel-DNS procedure — superseded 2026-12-03 by Hostinger-authoritative DNS):** do NOT run `npx vercel dns rm`; update `@` A and `www` CNAME in Hostinger hPanel DNS per doc 14 §3 and doc 35 §6.
 
 ### Status report
 

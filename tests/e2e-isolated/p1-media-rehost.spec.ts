@@ -3,11 +3,12 @@
  * the storefront from their pre-built WebP derivatives: product card, product page gallery and Product JSON-LD.
  * Isolated stack only (needs local Storage enabled).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import fs from "fs";
 import sharp from "sharp";
 import { objectPaths, publicUrl, sha256 } from "../../scripts/media/rehost-lib.mjs";
+import { ORIGIN } from "./helpers/origin";
 
 const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(SB_URL)) throw new Error("isolated tests need a local Supabase");
@@ -15,12 +16,31 @@ const fx = JSON.parse(fs.readFileSync(".isolated/fixture.json", "utf8"));
 const sb = createClient(SB_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const HANDLE = fx.products[0].handle as string;
 
+async function refreshProductCache(browser: Browser, mediaId: string) {
+  const ctx = await browser.newContext({ baseURL: ORIGIN });
+  try {
+    const page = await ctx.newPage();
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill(fx.staff.owner.email);
+    await page.getByLabel("Password").fill(fx.staff.owner.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/\/admin(\?|$|\/(?!login))/);
+    const res = await page.request.patch(`/api/admin/products/${HANDLE}/media`, {
+      data: { mediaId, makePrimary: true },
+      headers: { origin: ORIGIN },
+    });
+    if (!res.ok()) throw new Error(`media cache refresh failed: ${res.status()}`);
+  } finally {
+    await ctx.close();
+  }
+}
+
 test.describe.serial("Rehosted product photos (isolated)", () => {
   let mediaId = "";
   let original = "";
-  let saved: { url: string; origin: string } | null = null;
+  let saved: { url: string; origin: string; approval: string } | null = null;
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ browser }) => {
     const buf = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: { r: 30, g: 90, b: 160 } } }).jpeg({ quality: 90 }).toBuffer();
     const hash = sha256(buf);
     const p = objectPaths(hash, "jpg");
@@ -32,15 +52,19 @@ test.describe.serial("Rehosted product photos (isolated)", () => {
     for (const d of p.derived) await up(d.path, await sharp(buf).resize({ width: d.width, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(), "image/webp");
     original = publicUrl(SB_URL, p.original);
     const { data: prod } = await sb.from("products").select("id").eq("handle", HANDLE).single();
-    const { data: first } = await sb.from("product_media").select("id, url, origin").eq("product_id", prod!.id).order("position").limit(1).single();
+    const { data: first } = await sb.from("product_media").select("id, url, origin, approval").eq("product_id", prod!.id).order("position").limit(1).single();
     mediaId = first!.id;
-    saved = { url: first!.url, origin: first!.origin };
+    saved = { url: first!.url, origin: first!.origin, approval: first!.approval };
     const { error } = await sb.from("product_media").update({ url: original, origin: "rehosted", source_provider: "shopify", approval: "approved" }).eq("id", mediaId);
     if (error) throw error;
+    await refreshProductCache(browser, mediaId);
   });
 
-  test.afterAll(async () => {
-    if (saved) await sb.from("product_media").update(saved).eq("id", mediaId);
+  test.afterAll(async ({ browser }) => {
+    if (saved) {
+      await sb.from("product_media").update(saved).eq("id", mediaId);
+      await refreshProductCache(browser, mediaId);
+    }
   });
 
   test("product page gallery and JSON-LD use the rehosted copy; derivatives load", async ({ page }) => {

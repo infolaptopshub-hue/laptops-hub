@@ -167,6 +167,18 @@ export function retained(names: string[], today: Date): Set<string> {
   return keep;
 }
 
+/** Resolves a media mirror destination inside `root`, rejecting any path traversal segment. */
+export function safeMediaDest(root: string, key: string): string {
+  const base = path.resolve(root);
+  const parts = key.split("/").filter((s) => s.length > 0);
+  if (!parts.length || parts.some((s) => s === "." || s === ".." || s.includes("\\"))) {
+    throw new Error(`unsafe media path: ${key}`);
+  }
+  const dest = path.resolve(base, ...parts);
+  if (!dest.startsWith(base + path.sep)) throw new Error(`unsafe media path: ${key}`);
+  return dest;
+}
+
 /** Reads BACKUP_DIR / BACKUP_PUBLIC_KEY. The directory must be absolute, outside the app and outside public_html. */
 export function backupConfig(env: Record<string, string | undefined> = process.env, cwd = process.cwd()) {
   const dir = (env.BACKUP_DIR || "").trim();
@@ -177,6 +189,46 @@ export function backupConfig(env: Record<string, string | undefined> = process.e
   if (!rel.startsWith("..") && !path.isAbsolute(rel)) return { ok: false as const, reason: "backup_dir_inside_app" };
   if (/public_html/i.test(dir)) return { ok: false as const, reason: "backup_dir_public" };
   const pem = raw.includes("BEGIN PUBLIC KEY") ? raw.replace(/\\n/g, "\n") : Buffer.from(raw, "base64").toString("utf8");
-  if (!pem.includes("BEGIN PUBLIC KEY")) return { ok: false as const, reason: "backup_key_invalid" };
+  if (/PRIVATE KEY/i.test(pem) || !pem.includes("BEGIN PUBLIC KEY")) return { ok: false as const, reason: "backup_key_invalid" };
   return { ok: true as const, dir, pem };
+}
+
+const Q = "$lhjson$";
+function sqlLiteral(json: unknown): string {
+  const s = JSON.stringify(json);
+  if (s.includes(Q)) throw new Error("data contains the SQL quote marker");
+  return `${Q}${s}${Q}::jsonb`;
+}
+
+/** Generates psql restore script with fail-closed disposable-DB and empty-store guards. */
+export function toSql(b: LogicalBackup): string {
+  if (b.format !== "laptops-hub-logical-backup" || b.version !== 1) throw new Error("unknown backup format");
+  const out: string[] = [
+    `-- Laptops HUB logical restore of backup taken ${b.createdAt}. Target: a NEW/disposable database built from supabase/migrations.`,
+    `-- Before running, verify the target is disposable/new (NEVER hosted production) and run: SET lh.allow_logical_restore = 'yes';`,
+    "\\set ON_ERROR_STOP on",
+    "begin;",
+    [
+      "do $$ begin",
+      "  if coalesce(current_setting('lh.allow_logical_restore', true), '') <> 'yes' then raise exception 'refusing restore: verify disposable/new target and run SET lh.allow_logical_restore = ''yes'' first'; end if;",
+      "  if exists (select 1 from public.orders) then raise exception 'target already has orders: restore only into a new, empty database'; end if;",
+      "  if exists (select 1 from public.products) then raise exception 'target already has products: restore only into a fresh disposable database'; end if;",
+      "  if exists (select 1 from public.system_keepalive where ping_count > 0) then raise exception 'target has active keepalive history (ping_count > 0): refusing to overwrite an active database'; end if;",
+      "end $$;",
+    ].join("\n"),
+    "set local session_replication_role = replica;",
+    `insert into auth.users (instance_id, id, aud, role, email, phone, created_at, updated_at, email_confirmed_at, raw_user_meta_data, raw_app_meta_data, encrypted_password)
+select '00000000-0000-0000-0000-000000000000', (u->>'id')::uuid, 'authenticated', 'authenticated', u->>'email', nullif(u->>'phone', ''),
+  coalesce((u->>'created_at')::timestamptz, now()), now(), (u->>'email_confirmed_at')::timestamptz, coalesce(u->'user_metadata', '{}'), coalesce(u->'app_metadata', '{}'), ''
+from jsonb_array_elements(${sqlLiteral(b.authUsers)}) u on conflict (id) do nothing;`,
+    `truncate ${BACKUP_TABLES.map((t) => `public.${t.table}`).join(", ")};`,
+  ];
+  for (const { table } of BACKUP_TABLES) {
+    const rows = b.tables[table];
+    if (!rows) throw new Error(`backup has no table ${table}`);
+    if (rows.length) out.push(`insert into public.${table} select * from jsonb_populate_recordset(null::public.${table}, ${sqlLiteral(rows)});`);
+  }
+  out.push("commit;");
+  out.push(`select ${BACKUP_TABLES.map((t) => `(select count(*) from public.${t.table}) as ${t.table}`).join(", ")};`);
+  return out.join("\n") + "\n";
 }

@@ -23,19 +23,26 @@ verified full backup until the owner has decrypted a copy on their own computer.
 
 **Mechanism:**
 - Code: `src/lib/backup/logical-backup.ts` and `src/app/api/cron/backup/route.ts`, unit-tested in `tests/unit/logical-backup.test.ts`.
-- Export: all 38 business tables are paged in a stable order. `rate_limit_buckets` is excluded because it only holds
-  temporary counters. Staff identities come from the Auth API.
+- Export: all 38 business tables are paged in deterministic PK order (`1000` rows/page). `rate_limit_buckets` is
+  excluded because it only holds temporary counters. Staff identities come from the Auth API.
+  - **Snapshot consistency limit:** because `/api/cron/backup` exports table-by-table over REST (not inside a single
+    `pg_dump --single-transaction` snapshot), schedule it during low-traffic hours (`21:40 UTC` / `02:40 PKT`) and
+    continue taking full `pg_dump` backups before migrations and transfers.
 - Encryption: gzip, then AES-256-GCM, with the key wrapped by the owner's **RSA-4096 public key**.
-  - The hosting account holds only the public key, so a stolen copy of the server cannot read the backups.
+  - The hosting account holds only the public key (`preflight-env.mjs` refuses `BACKUP_DIR`/`BACKUP_PUBLIC_KEY` in build
+    envs and refuses any `PRIVATE KEY` marker at runtime), so a stolen copy of the server cannot read the backups.
   - Integrity: a GCM tag plus the sha256 of the plaintext.
 - Storage: `BACKUP_DIR`, which must be absolute and outside the app and `public_html`, otherwise the job refuses to run.
-  Files are named `lh-db-YYYY-MM-DD.lhbk`, written atomically and size-checked. `last-backup.json` records the outcome
-  (counts, size, time).
+  Files are named `lh-db-YYYY-MM-DD.lhbk`, written atomically and size-checked (`*.part` cleaned up on error).
+  An overlap lockfile (`backup.lock`, 15-minute stale expiry) returns HTTP `409 backup_in_progress` if a concurrent run
+  is active. `last-backup.json` records the outcome (counts, size, time).
 - Retention:
   - 14 daily, 8 weekly (Sundays) and 6 monthly (the 1st);
   - about 28 files, roughly 1–3 MB each at today's data size;
   - files the job did not create are never deleted.
-- `?media=1`: incremental copy of the Storage bucket (product photos are public, so they are not encrypted). It works
+- `?media=1`: incremental copy of the Storage bucket (product photos are public, so they are not encrypted) with path
+  traversal validation (`safeMediaDest`), `updated_at` + byte-size freshness check, download size check, SHA256
+  verification on content-addressed `products/<sha256>/original.<ext>` files, and `.part` cleanup on failure. It works
   within a 70-second budget per call and resumes on the next call.
 - Failure: HTTP 503 and one email a day to the staff alert address. Without configuration: 503
   `backup_not_configured`, and nothing is written.
@@ -43,8 +50,11 @@ verified full backup until the owner has decrypted a copy on their own computer.
 **Restore** (`scripts/backup/logical-backup-tool.mts`, any computer with Node 20+):
 1. `decrypt --key backup-private.pem --in lh-db-….lhbk --out data.json`. The passphrase comes from `LH_BACKUP_PASSPHRASE`.
 2. `to-sql --in data.json --out restore.sql`.
-3. Create a **new** database from `supabase/migrations`, then run `psql -f restore.sql`.
-   - The script refuses to run where orders already exist, so it can never overwrite newer genuine orders.
+3. Create a **new** disposable database from `supabase/migrations` (never hosted production), run
+   `SET lh.allow_logical_restore = 'yes';`, and then run `psql -f restore.sql`.
+   - The script fails closed unless **all four** hold: `lh.allow_logical_restore = 'yes'` is set in the session,
+     `public.orders` is empty, `public.products` is empty, and `public.system_keepalive` has no `ping_count > 0` —
+     so it cannot overwrite an active production database even if it has zero orders.
    - Staff then sign in with "Forgot password".
 4. Storage objects: upload the `media/` folder to the bucket. Paths are unchanged.
 
@@ -98,8 +108,9 @@ a second copy, not a replacement.
 |---|---|
 | Full backups 2026-12-02 (2), restore-tested | PASS |
 | Client custody of the full backup | **OWNER OPERATION** (§4) |
-| Daily logical backup: code + unit tests | PASS (see the regression record in doc 35) |
-| Daily logical backup: live on Hostinger | see §6 |
+| Daily logical backup: code, unit tests & 4-way isolated restore drill | PASS (`logical-backup.test.ts` + `hostinger-preflight.test.ts` wired into `test:unit`; 2026-12-04 4-way `keygen → export → decrypt → to-sql → psql` drill: refused on missing session flag [exit 3], active `ping_count > 0` [exit 3], and non-empty `products` [exit 3]; restored all 38 tables identically on disposable DB [exit 0]) |
+| Daily logical backup: live same-host schedule on Hostinger | **NOT YET ACTIVATED** — route not yet deployed (`c722685` live); awaiting PR merge, release, §2 env/cron setup, and first live `.lhbk` verification |
+| Independent off-site recurring backup copy | **OWNER OPERATION** — same-host Hostinger storage alone is not off-site; monthly download + test decrypt (§3) or client off-site sync required |
 | Monthly download + test decrypt | OWNER OPERATION |
 
 ## 6. Activation record

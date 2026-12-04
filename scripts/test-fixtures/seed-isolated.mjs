@@ -104,6 +104,7 @@ for (const slug of ["shipping", "returns", "warranty", "privacy", "terms"]) {
   );
 }
 
+fs.rmSync(path.join(root, ".isolated", "run-guard"), { recursive: true, force: true });
 fs.mkdirSync(path.join(root, ".isolated"), { recursive: true });
 fs.writeFileSync(path.join(root, ".isolated", "fixture.json"), JSON.stringify(out, null, 2));
 console.log(`seeded ${out.products.length} products, zone ${out.zone.id}, staff ${Object.keys(out.staff).join(", ")}`);
