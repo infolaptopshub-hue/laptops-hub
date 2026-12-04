@@ -107,12 +107,37 @@ a second copy, not a replacement.
 | Item | Verdict |
 |---|---|
 | Full backups 2026-12-02 (2), restore-tested | PASS |
+| Full backup 2026-12-04 (with PR #139), restore-tested | PASS |
 | Client custody of the full backup | **OWNER OPERATION** (§4) |
 | Daily logical backup: code, unit tests & 4-way isolated restore drill | PASS (`logical-backup.test.ts` + `hostinger-preflight.test.ts` wired into `test:unit`; 2026-12-04 4-way `keygen → export → decrypt → to-sql → psql` drill: refused on missing session flag [exit 3], active `ping_count > 0` [exit 3], and non-empty `products` [exit 3]; restored all 38 tables identically on disposable DB [exit 0]) |
-| Daily logical backup: live same-host schedule on Hostinger | **NOT YET ACTIVATED** — route not yet deployed (`c722685` live); awaiting PR merge, release, §2 env/cron setup, and first live `.lhbk` verification |
+| Daily logical backup: live same-host schedule on Hostinger | **PASS** — activated 2026-12-04; `c1fdffe` deployed, env configured, cron `40 21 * * *` created (UID `mfSbEBSAyp`); first backup `lh-db-2026-12-04.lhbk` (196KB) verified |
 | Independent off-site recurring backup copy | **OWNER OPERATION** — same-host Hostinger storage alone is not off-site; monthly download + test decrypt (§3) or client off-site sync required |
 | Monthly download + test decrypt | OWNER OPERATION |
 
 ## 6. Activation record
 
-(filled in when activated)
+**Activated: 2026-12-04**
+
+| Step | Evidence |
+|------|----------|
+| Route deployed | `/api/health` → `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` |
+| Environment configured | `BACKUP_DIR=/home/u272872974/lh-backups`, `BACKUP_PUBLIC_KEY` (base64 RSA-4096 public key) |
+| Cron created | `40 21 * * *` → `/api/cron/backup?media=1`, UID `mfSbEBSAyp` |
+| First backup | `lh-db-2026-12-04.lhbk` (196,541 bytes) containing 235 products, 964 media records, 2 orders, 2 auth users |
+| Media copy | Started: 200 files copied in first run (incomplete within 70s budget; resumes on next scheduled run) |
+| Retention | 1 file kept, 0 removed (expected: first run) |
+
+**Test commands used:**
+
+```bash
+# Manual test backup (no media)
+curl -H "Authorization: Bearer $CRON_SECRET" "https://www.laptopshub.pk/api/cron/backup?source=test"
+
+# Manual test backup with media
+curl -H "Authorization: Bearer $CRON_SECRET" "https://www.laptopshub.pk/api/cron/backup?media=1&source=test"
+```
+
+**Owner TODO:**
+- [ ] Download first `.lhbk` file from hPanel File Manager (`/home/u272872974/lh-backups/`)
+- [ ] Test decrypt using `npx tsx scripts/backup/logical-backup-tool.mts decrypt --key backup-private.pem --in lh-db-2026-12-04.lhbk --out data.json`
+- [ ] Monthly: download newest backup + test decrypt
