@@ -76,9 +76,9 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off; 2 accepted, 0 failed/pending (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
 | Resend account ownership | **OWNER to confirm** | domain verified, sending works | doc 39 §3 | owner | no | no |
 | One-click release | **PASS** | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified | future releases follow same pattern | engineering | no | no |
-| Daily encrypted backup | **PASS** | Activated 2026-12-04: `c1fdffe` deployed, `BACKUP_DIR=/home/u272872974/lh-backups`, `BACKUP_PUBLIC_KEY` configured, cron `40 21 * * *` created (UID `mfSbEBSAyp`); first backup `lh-db-2026-12-04.lhbk` (196KB, 235 products) verified; media copy started (200/964) | monthly download + test decrypt | owner | no | no |
-| Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-02-final.tar.gpg` sha256 verified on disk (doc 34 §1, §4) | copy + test decrypt | owner | **yes** (doc 29 §A) | no |
-| Keepalive | KEEPALIVE VERIFIED — MONITORED FREE-TIER ACTIVITY PROTECTION | `ping_count` 738+ at 2026-12-03; GitHub monitors green; cron `*/30 * * * *` active (UID `5DuBlfHYoD`) | — | — | no | no |
+| Daily encrypted backup | **PASS POST-TRANSFER** | Cron `mfSbEBSAyp` output `"ok"`; `lh-db-2026-12-05.lhbk` created post-transfer; media mirror complete (2,845/2,845) | monthly download + test decrypt | owner | no | no |
+| Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-04-final.tar.gpg` sha256 verified (doc 34 §4); latest `lh-db-2026-12-05.lhbk` | copy + test decrypt | owner | **yes** | no |
+| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1049 at 2026-12-05 15:20 UTC; GitHub scheduled green; Hostinger cron `"ok"` | — | — | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
 | DNS / TLS / CRM | PASS | re-verified 2026-12-03/04: athena/apollo, Cloudflare/Google/Quad9/OpenDNS DoH `45.130.228.253`, Resend SPF/MX/DKIM intact, Let's Encrypt to Jan 2027, `sitemap.xml` 279 URLs, CRM 200 (doc 35 §1) | — | — | no | no |
 | Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |
@@ -86,8 +86,8 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Hidden content pages (5) | OWNER OPERATION | `comparison-guide`, `condition-guide`, `how-to-choose`, `order-inquiries`, `why-laptops-hub` — all `pending`/404, not linked, not in sitemap (doc 39 §1) | write text in Admin | owner | no | no |
 | Genuine order fulfilment | OWNER OPERATION | 2 orders total, both `placed` / `unpaid_cod`, unchanged | normal business | owner | no | no |
 | Vercel retirement | DEFERRED to ≥ 2026-12-14 | doc 35 §6–7 | owner decision then | owner | no | no |
-| Supabase transfer | READY (prerequisites) | `xvmmjkrkgznnakcobmww` `ACTIVE_HEALTHY`; doc 29 §B (same-account rule) | owner performs | owner | — | — |
-| GitHub transfer | READY after Supabase §A | doc 29 §C; plan choice doc 35 §3 | owner performs | owner | — | — |
+| Supabase transfer | **COMPLETE** | Project `xvmmjkrkgznnakcobmww` → Org `srhmkxfycqghnheoormp` ("Laptops Hub-Works"); doc 30 §A verified 2026-12-05 | owner verifies org ownership | owner | — | — |
+| GitHub transfer | **COMPLETE** | Repo → `infolaptopshub-hue/laptops-hub`; ID `1427979451` preserved; doc 30 §B verified 2026-12-05 | — | — | — | — |
 
 ## 1. Final assessment
 
@@ -106,7 +106,7 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Deployment pipeline | **PASS** | Main protected (`quality`, PR, no force-push); `production` needs approval; build-only + sha256 + `RELEASE.json` + manual deploy proven; `deploy-archive.mjs` verified with `c1fdffe`; 6 rollback bundles to 2026-12-31/2027-01-01 |
 | Final encrypted backup | **PASS** | Taken after the migration on 2026-12-02. Contents: role, schema, data, auth and storage schemas, migration ledger (records `20261201160000`), the 1 storage object, and the **964/964** product images (91.4 MB). Restore test into Postgres 17: exit 0; row counts identical in 36 tables; 39 tables / 39 RLS / 52 policies / 35 functions / 13 triggers; `save_product_edit` present; genuine order restored (Rs 95,410). AES256 encryption, decrypt verified. `lh-backup-2026-12-02-final.tar.gpg` sha256 `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4`, 70,190,389 bytes. Kept outside Git (doc 23 §2c). Off-site copy is the owner's (§2 item 3) |
 | Product images (D-B8) | **PASS** | 964/964 migrated to Supabase Storage; homepage presets updated (PR #139); verified on production |
-| Ownership transfer readiness | **READY — BLOCKED ONLY ON CLIENT BACKUP CUSTODY** | Doc 29 §E ordered checklist; doc 30 post-transfer runbook; §0 lists remaining client backup custody (**blocks transfer**) and Resend/notifications |
+| Ownership transfer status | **BOTH TRANSFERS COMPLETE** | Supabase 2026-12-05; GitHub 2026-12-05; doc 30 §A/§B verified; remaining: client backup custody, account verifications |
 
 ## 2. Remaining actions — owner / client only (one list)
 
