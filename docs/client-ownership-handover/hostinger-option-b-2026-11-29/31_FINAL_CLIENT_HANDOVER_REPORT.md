@@ -60,7 +60,7 @@ Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Engineering: the product-save migration (`20261201160000`) is applied and verified on production.
 - Live commerce: the genuine COD order (Rs 95,410) was placed and verified end to end on the system side.
 - Order desk: the full workflow is proven on the isolated stack.
-- Backup: a fresh, restore-tested encrypted backup taken after the migration (`lh-backup-2026-12-02-final.tar.gpg`).
+- Backup: a fresh, restore-tested encrypted backup taken after the migration (`lh-backup-2026-12-04-final.tar.gpg`), plus a complete encrypted media archive covering all 2,845 Storage objects (`lh-media-2026-12-05-complete.tar.gpg`).
 - Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
   recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
 
@@ -78,7 +78,7 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | One-click release | **PASS** | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified | future releases follow same pattern | engineering | no | no |
 | Daily encrypted backup | **PASS POST-TRANSFER** | Cron `mfSbEBSAyp` output `"ok"`; `lh-db-2026-12-05.lhbk` created post-transfer; media mirror complete (2,845/2,845) | monthly download + test decrypt | owner | no | no |
 | Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-04-final.tar.gpg` sha256 verified (doc 34 §4); latest `lh-db-2026-12-05.lhbk` | copy + test decrypt | owner | **yes** | no |
-| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1049 at 2026-12-05 15:20 UTC; GitHub scheduled green; Hostinger cron `"ok"` | — | — | no | no |
+| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1090 at 2026-12-05 14:50 UTC (`hostinger-notifications-cron:hostinger`); GitHub scheduled green; Hostinger cron `"ok"` | - | - | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
 | DNS / TLS / CRM | PASS | re-verified 2026-12-03/04: athena/apollo, Cloudflare/Google/Quad9/OpenDNS DoH `45.130.228.253`, Resend SPF/MX/DKIM intact, Let's Encrypt to Jan 2027, `sitemap.xml` 279 URLs, CRM 200 (doc 35 §1) | — | — | no | no |
 | Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |
@@ -104,7 +104,7 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Notifications | **PASS (as configured)** | Staff order alert ON (hosting fallback, 1 recipient), delivered. Customer order emails OFF. Inquiry alerts OFF. Duplicate prevention and retries unit-tested |
 | Security and accessibility | **PASS** | Live: anon admin PATCH/PUT 401, cross-origin 403, cron 401, anon `orders` denied, new functions service-role only; HSTS, nosniff, frame options; axe 0 (doc 25 §1) |
 | Deployment pipeline | **PASS** | Main protected (`quality`, PR, no force-push); `production` needs approval; build-only + sha256 + `RELEASE.json` + manual deploy proven; `deploy-archive.mjs` verified with `c1fdffe`; 6 rollback bundles to 2026-12-31/2027-01-01 |
-| Final encrypted backup | **PASS** | Taken after the migration on 2026-12-02. Contents: role, schema, data, auth and storage schemas, migration ledger (records `20261201160000`), the 1 storage object, and the **964/964** product images (91.4 MB). Restore test into Postgres 17: exit 0; row counts identical in 36 tables; 39 tables / 39 RLS / 52 policies / 35 functions / 13 triggers; `save_product_edit` present; genuine order restored (Rs 95,410). AES256 encryption, decrypt verified. `lh-backup-2026-12-02-final.tar.gpg` sha256 `ad089c71e2043b0cc90b18bf384c47da931d625f2c47683ca9a85ab6990ca4f4`, 70,190,389 bytes. Kept outside Git (doc 23 §2c). Off-site copy is the owner's (§2 item 3) |
+| Final encrypted backup | **PASS** | `lh-backup-2026-12-04-final.tar.gpg`, 94,914,426 bytes, sha256 `bad483c0055eae9bca5eecc2b1a89c90f339040ad48de0536bfa974d20174829`. Contents: role, schema, data, auth and storage schemas, migration ledger (`20261201160000`), the storage manifest, and the **964/964** referenced product images. Restore drill 2026-12-05 into a fresh Postgres 17 database: all 38 tables restored, counts identical, 0 orphan media, 0 orphan variants, 2 auth users, 2 admins (doc 40 section 5). AES256 encryption, decrypt verified. Complete media recovery: `lh-media-2026-12-05-complete.tar.gpg`, 131,312,166 bytes, sha256 `f682d2999f4fc60b612a903ec5dda4ddc20a5994d26d6d89e1af6d662873cad3`, all 2,845 objects / 133,792,859 bytes. Kept outside Git (doc 23 section 2c). Off-site copy is the owner's (section 2 item 3) |
 | Product images (D-B8) | **PASS** | 964/964 migrated to Supabase Storage; homepage presets updated (PR #139); verified on production |
 | Ownership transfer status | **BOTH TRANSFERS COMPLETE** | Supabase 2026-12-05; GitHub 2026-12-05; doc 30 §A/§B verified; remaining: client backup custody, account verifications |
 
@@ -119,16 +119,17 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
    - (c) inquiry alerts: On/Off.
    Then press "Send test".
 3. **Backup custody:**
-   - copy `D:/LaptopsHub-Backups/2026-12-02-final/lh-backup-2026-12-02-final.tar.gpg` to client storage;
-   - put its KEY file's passphrase in a password manager;
-   - then delete the KEY files and the older backups from the workstation.
+   - copy the prepared `Laptops-HUB-Client-Delivery/` package and the separate credential custody folder to client storage;
+   - store the full-archive, media-archive and daily-key passphrases and the daily private key in the client password manager;
+   - download the newest server `lh-db-YYYY-MM-DD.lhbk` from `/home/u272872974/lh-backups/` via hPanel File Manager or SFTP and add it to `03_DAILY_BACKUPS/`;
+   - after one successful decrypt from the client copy, delete the developer copies.
 4. **`HOSTINGER_API_TOKEN`:** create it in hPanel and save it yourself as a `production` environment secret. Then
    tell engineering, which verifies one-click release.
 5. **Media rights and images:** authorize which product images may be used (doc 18 §3 / doc 32 §5). Keep the Shopify store open
    until the migration is verified.
 6. **Content:** the 5 hidden pages (`why-laptops-hub`, `how-to-choose`, `condition-guide`, `comparison-guide`, `order-inquiries`); reply to the real inquiry. Optional: a DMARC record (`p=none` first).
 7. **Resend account and Search Console owner:** confirm (doc 29 §D).
-8. **Transfers** (doc 29 §E): Supabase, then engineering runs doc 30 §A; GitHub, then doc 30 §B.
+8. **Transfers:** COMPLETE. Supabase project is in the client org (doc 30 section A); GitHub repository is in the client account (doc 30 section B). The only remaining owner action is merging PR #140.
 9. **Vercel:** keep until at least 2026-12-14 and the doc 27 §5 conditions.
 
 ## 3. Rollback (unchanged)

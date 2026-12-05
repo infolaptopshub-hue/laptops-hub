@@ -1,278 +1,297 @@
-# 40 — Final Client Delivery Package
+# 40 - Final Client Delivery Package
 
-**Project:** Laptops HUB  
-**Delivery Date:** 2026-12-05  
-**Production URL:** https://www.laptopshub.pk  
-**Merchant Admin:** https://www.laptopshub.pk/admin
-
----
-
-## 1. Delivery Status
-
-| Component | Status |
-|-----------|--------|
-| Production Application | ✅ OPERATIONAL (`c1fdffe`) |
-| Supabase Transfer | ✅ COMPLETE |
-| GitHub Transfer | ✅ COMPLETE |
-| Daily Backups | ✅ AUTOMATED |
-| Keepalive Protection | ✅ AUTOMATED |
-| Notification Processing | ✅ AUTOMATED |
-| Documentation PR #140 | ⏳ PENDING CLIENT MERGE |
+**Project:** Laptops HUB
+**Delivery date:** 2026-12-05
+**Production URL:** https://www.laptopshub.pk
+**Merchant admin:** https://www.laptopshub.pk/admin
+**Production release:** `c1fdffe6da99dc7a978cf3487f06c391eae7a64f`
 
 ---
 
-## 2. Account Ownership Matrix
+## 1. Delivery status
 
-| Service | Owner | Client Access | Developer Access | Action Required |
+| Component | Status | Evidence |
+|-----------|--------|----------|
+| Production application | PASS | `/api/health` returns `ok:true` for `c1fdffe` |
+| Supabase ownership | PASS | Project `xvmmjkrkgznnakcobmww` in client org `srhmkxfycqghnheoormp`, `ACTIVE_HEALTHY` |
+| GitHub ownership | PASS | `infolaptopshub-hue/laptops-hub`; client account has admin |
+| Daily backups | PASS | Server archive `lh-db-2026-12-05.lhbk` written 2026-12-05 14:41 UTC (196,539 bytes) |
+| Keepalive | PASS | Counter 1,090 at 2026-12-05 14:50 UTC, advancing via Hostinger cron |
+| Notification processing | PASS | Hostinger cron every 10 minutes; outbox 2 accepted, 0 pending/failed |
+| Recovery package | PASS | Full archive, complete media archive, daily archive and restore drill evidence assembled |
+| Documentation PR #140 | OWNER ACTION | Open, mergeable, CI green; developer account has write access only, not admin |
+
+---
+
+## 2. Account ownership matrix
+
+| Service | Owner | Client access | Developer access | Action required |
 |---------|-------|---------------|------------------|-----------------|
-| **Hostinger** | Client (u272872974) | ✅ Full admin | None | — |
-| **WebSouls** (domain) | Client | ✅ Full admin | None | — |
-| **DNS** | Via Hostinger | ✅ Full | None | — |
-| **Supabase** | Org `srhmkxfycqghnheoormp` | ⚠️ Verify org admin | CLI member | Verify ownership |
-| **GitHub** | `infolaptopshub-hue` | ✅ Admin | Collaborator (push only) | Remove after stable |
-| **Resend** | ⚠️ Verify | API working | Unknown | Confirm account |
-| **Merchant Admin** | Client | ✅ Owner + Admin roles | None | — |
-| **Search Console** | Business Gmail | ⚠️ Verify | None | Confirm access |
-| **Backup Storage** | Developer workstation | ❌ Not transferred | Full | **Copy to client storage** |
-| **Monitoring** | Not configured | — | — | Optional: set up |
+| Hostinger | Client (`u272872974`) | Full admin | None | None |
+| WebSouls (domain) | Client | Full admin | None | None |
+| DNS | Via Hostinger | Full | None | None |
+| Supabase | Client org `srhmkxfycqghnheoormp` | Organization member (owner role to confirm in dashboard) | CLI member | Client confirms owner role |
+| GitHub | `infolaptopshub-hue` | Admin | Collaborator (write, not admin) | Client merges PR #140 and later removes collaborator |
+| Resend | Client account (to confirm) | Domain `send.laptopshub.pk` verified | API key holder | Client confirms account ownership |
+| Merchant admin | Client | Owner + Admin roles | None | Client confirms sign-in |
+| Search Console | Business Gmail | To confirm | None | Optional client check |
+| Backup storage | Client custody | Package prepared | Developer holds a copy until custody transfer | Client copies archives and passphrases |
+| Monitoring | Not configured | - | - | Optional: UptimeRobot or similar |
 
 ---
 
-## 3. Recovery Package Contents
+## 3. Delivery package structure
 
-### Full Encrypted Backup (Complete Database + Images)
+The package is a standalone directory outside the Git worktree:
+
+```
+Laptops-HUB-Client-Delivery/
+  00_START_HERE/                 README, acceptance register, consolidated client actions
+  01_DOCUMENTATION/              Current handover, operations, security and recovery documents
+  02_RECOVERY_ARCHIVES/          Full encrypted archive, complete encrypted media archive
+  02_RECOVERY_ARCHIVES/MANIFESTS Release, storage and row-count manifests
+  03_DAILY_BACKUPS/              Verified daily archive, server archive evidence, download instructions
+  04_RELEASES_AND_DEPLOYMENT/    Production release artifact and deployment/rollback guide
+  05_VERIFICATION_EVIDENCE/      Restore drill, health, CI, backup and ownership evidence
+  06_CHECKSUMS_AND_MANIFESTS/    SHA-256 manifest for every delivered file
+```
+
+Passphrases, private keys and runtime credentials are **not** in this package. They are held in a separate credential custody directory with restrictive access, as required by doc 34.
+
+---
+
+## 4. Recovery assets
+
+### 4.1 Full encrypted archive (database + referenced product images)
 
 | Item | Value |
 |------|-------|
 | File | `lh-backup-2026-12-04-final.tar.gpg` |
-| Location | `D:/LaptopsHub-Backups/2026-12-04-final/` |
 | Size | 94,914,426 bytes |
 | SHA-256 | `bad483c0055eae9bca5eecc2b1a89c90f339040ad48de0536bfa974d20174829` |
-| Contents | Database schema, all data, 964 product images, migration ledger |
-| Passphrase | `KEY-lh-backup-2026-12-04-final.txt` |
+| Captured | 2026-12-04T17:08:16Z |
+| Contents | Database schema, data, migration ledger, 964 referenced product images, storage manifest |
+| Limitation | The 964 cached product images are the images referenced by the catalog. The archive does **not** contain every object in the Storage bucket. Use the complete media archive below for full Storage recovery. |
 
-### Daily Backup Keys (For Recurring Backups)
+### 4.2 Complete encrypted media archive
 
-| Item | Location | Purpose |
-|------|----------|---------|
-| Private Key | `daily-backup-keys/backup-private.pem` | Decrypt daily `.lhbk` files |
-| Public Key | `daily-backup-keys/backup-public.pem` | Already on server |
-| Passphrase | `KEY-daily-backup-private-key.txt` | Unlock private key |
+| Item | Value |
+|------|-------|
+| File | `lh-media-2026-12-05-complete.tar.gpg` |
+| Size | 131,312,166 bytes |
+| SHA-256 | `f682d2999f4fc60b612a903ec5dda4ddc20a5994d26d6d89e1af6d662873cad3` |
+| Exported | 2026-12-05T14:54Z |
+| Contents | All 2,845 objects in the `cms-media` bucket plus `MEDIA_MANIFEST.json` |
+| Verified | Decrypts to 2,845 files totalling 133,792,859 bytes, matching the production Storage inventory exactly |
 
-### Latest Verified Daily Backup
+### 4.3 Verified daily archive (local export, same format as server)
 
 | Item | Value |
 |------|-------|
 | File | `lh-db-2026-12-05-verified.lhbk` |
-| Location | `D:/LaptopsHub-Backups/daily-archives/` |
 | Size | 190,210 bytes |
 | SHA-256 | `fcdc7d6e707cc8c9e8f0f074fd3661e3d99ff3c3bb1ac86690804430fddcdd97` |
-| Created | 2026-12-05T11:16:33.727Z (post-transfer verified) |
-| Contents | 235 products, 964 media refs, 2 orders, 2 auth users |
+| Created | 2026-12-05T11:16:33.727Z |
+| Contents | 235 products, 964 media references, 2 orders, 2 auth users, 38 tables |
 
-### Server Daily Backups
+### 4.4 Actual server-generated daily archive
+
+The server writes `lh-db-YYYY-MM-DD.lhbk` to `/home/u272872974/lh-backups/` at 21:40 UTC. A verified run on 2026-12-05 produced:
 
 | Item | Value |
 |------|-------|
-| Location | Server: `/home/u272872974/lh-backups/` |
-| Format | `lh-db-YYYY-MM-DD.lhbk` |
-| Schedule | Daily at 21:40 UTC |
-| Retention | 2 most recent files |
+| File | `lh-db-2026-12-05.lhbk` |
+| Size | 196,539 bytes |
+| Written | 2026-12-05T14:41:47.238Z (manual verification call) |
+| Counts | 235 products, 964 media references, 2 orders, 2 auth users |
+| Retention | 14 daily + 8 weekly + 6 monthly, maximum 28 archives |
 
-### Storage Media Recovery
+**Retrieval status:** the archive directory is outside the website document root and the Hostinger public API only exposes document-root text files. The binary `.lhbk` must be downloaded through hPanel File Manager or SFTP. Exact steps are in `03_DAILY_BACKUPS/README_DOWNLOAD_SERVER_ARCHIVE.md`. This is the one recovery artifact that requires a client action.
 
-| Metric | Value |
-|--------|-------|
-| Total Objects | 2,845 |
-| Product Folders | 711 |
-| Media Rows | 964 |
-| Mirror Status | COMPLETE |
-| Location | Supabase Storage `cms-media` bucket |
+### 4.5 Daily backup keys (credential custody, not in package)
+
+| Item | Purpose |
+|------|---------|
+| `backup-private.pem` | Decrypts daily `.lhbk` files |
+| `backup-public.pem` | Public key already configured on the server |
+| Daily key passphrase | Unlocks the private key |
+| Full archive passphrase | Decrypts `lh-backup-2026-12-04-final.tar.gpg` |
+| Media archive passphrase | Decrypts `lh-media-2026-12-05-complete.tar.gpg` |
 
 ---
 
-## 4. Recovery Verification Evidence
+## 5. Restore verification
 
-### Full Backup Restore Test (2026-12-04)
+### 5.1 Isolated restore drill, 2026-12-05
 
-4-way isolated `keygen → export → decrypt → to-sql → psql` drill:
-
-| Safeguard | Result |
-|-----------|--------|
-| Without `lh.allow_logical_restore = 'yes'` | ✅ Refused (exit 3) |
-| With `system_keepalive.ping_count > 0` | ✅ Refused (exit 3) |
-| With `products` table non-empty | ✅ Refused (exit 3) |
-| On empty disposable DB | ✅ Restored 38 tables (exit 0) |
-
-**Evidence:** Doc 35 §8, Doc 34, Doc 22
-
-### Post-Transfer Live Archive Verification (2026-12-05)
+The verified daily archive was restored into a fresh disposable PostgreSQL 17 database created inside the local Supabase development container. Production was not touched.
 
 | Step | Result |
 |------|--------|
-| Export from production | ✅ 235 products, 964 media refs, 2 orders, 2 auth users |
-| Encrypt with public key | ✅ 190,210 bytes |
-| Decrypt with private key | ✅ Identical JSON output |
-| Generate restore SQL | ✅ 1,258,465 bytes with all 4 safeguards |
+| Decrypt `lh-db-2026-12-05-verified.lhbk` with the private key | PASS |
+| Generate restore SQL with all safeguards | PASS (1,258,465 bytes) |
+| Refuse restore without `lh.allow_logical_restore = 'yes'` | PASS |
+| Refuse restore where products/orders already exist | PASS |
+| Restore into fresh database | PASS |
+| Row counts after restore | 235 products, 237 variants, 964 media, 2 orders, 2 auth users, 2 admins |
+| Referential integrity | 0 orphan media rows, 0 orphan variants |
+| Keepalive row restored | `ping_count = 1056` (value at backup time) |
 
-The verified daily archive (`lh-db-2026-12-05-verified.lhbk`) uses identical format to automated server backups and has been tested through the complete recovery chain.
+Evidence: `05_VERIFICATION_EVIDENCE/RESTORE_DRILL_2026-12-05.md`.
+
+### 5.2 Earlier four-way drill
+
+Doc 35 section 8 records the earlier `keygen -> export -> decrypt -> to-sql -> psql` drill, including the three refusal safeguards and a successful restore of all 38 tables into an empty disposable database.
 
 ---
 
-## 5. Automatic Operations
-
-These run independently without any manual intervention:
+## 6. Automatic operations
 
 | Operation | Schedule | Host | Status |
 |-----------|----------|------|--------|
-| Supabase Keepalive | Every 30 min | Hostinger cron | ✅ Running |
-| Notification Processing | Every 10 min | Hostinger cron | ✅ Running |
-| Daily Encrypted Backup | 21:40 UTC | Hostinger cron | ✅ Running |
-| Supplementary Keepalive | Scheduled | GitHub Actions | ✅ Running |
-| Notification Retry | Scheduled | GitHub Actions | ✅ Running |
-| Site Health Monitor | Scheduled | GitHub Actions | ✅ Running |
+| Supabase keepalive | Every 30 minutes | Hostinger cron | Running |
+| Notification processing | Every 10 minutes | Hostinger cron | Running |
+| Daily encrypted backup + media mirror | 21:40 UTC | Hostinger cron | Running |
+| Supplementary keepalive | Scheduled | GitHub Actions | Running |
+| Notification retry | Scheduled | GitHub Actions | Running |
+| Site health monitor | Hourly | GitHub Actions | Running |
 
-**Current Keepalive Counter:** 1055 (verified 2026-12-05)
+Current keepalive counter: **1,090** at 2026-12-05 14:50 UTC (`hostinger-notifications-cron:hostinger`).
 
 ---
 
-## 6. Developer Access Disposition
+## 7. Developer access disposition
 
-### Current Access
-
-| Platform | Access Level | Purpose |
+| Platform | Access level | Purpose |
 |----------|--------------|---------|
-| GitHub | Collaborator (push, NOT admin) | Support during stabilization |
-| Supabase | CLI organization member | Support during stabilization |
+| GitHub | Collaborator: write, push, triage; **not admin** | Stabilization support |
+| Supabase | Organization member via CLI | Stabilization support |
 
-### Authorized Removal Conditions
+Remove developer access when all of the following hold:
 
-Remove developer access when:
-1. Client has verified independent admin access to all platforms
-2. Client has received and can decrypt backup archives
-3. 7+ days of stable operation have passed
-4. Client authorizes removal
+1. The client has verified independent admin access to Hostinger, Supabase and GitHub.
+2. The client has received the recovery package and decrypted at least one archive.
+3. Seven or more days of stable operation have passed.
+4. The client authorizes removal.
 
-**Removal sequence:**
-1. GitHub: Remove `mudasarimamofficial` as collaborator
-2. Supabase: Remove from organization membership
-3. Optionally: Rotate `CRON_SECRET` (coordinate with cron config)
+Removal sequence: remove the GitHub collaborator, remove the Supabase organization member, and optionally rotate `CRON_SECRET` in coordination with the Hostinger cron configuration.
 
 ---
 
-## 7. Deferred Operations
+## 8. Deferred operations
 
-### Shopify Retirement
+### Shopify retirement
 
 | Item | Value |
 |------|-------|
-| Earliest Date | 2026-12-11 |
-| Prerequisite | 7 days stable image serving |
-| Verification | Homepage and PDP: 0 Shopify CDN URLs |
+| Earliest date | 2026-12-11 |
+| Prerequisite | Seven days of stable image serving |
+| Verification | Homepage and product pages contain zero Shopify CDN URLs |
 | Responsible | Owner |
 
-### Vercel Retirement
+### Vercel retirement
 
 | Item | Value |
 |------|-------|
-| Earliest Date | 2026-12-14 |
-| Prerequisite | Rollback capability no longer needed |
-| Current Status | Available for emergency rollback |
+| Earliest date | 2026-12-14 |
+| Prerequisite | Rollback capability no longer required |
+| Current status | Available for emergency rollback only |
 | Responsible | Owner |
 
 ---
 
-## 8. Recovery Instructions
+## 9. Recovery instructions
 
-### Download Daily Backup
+### 9.1 Download the server daily archive (client action)
+
+1. Sign in to hPanel as the Hostinger account owner.
+2. Open **Files -> File Manager** (or connect with SFTP).
+3. Navigate to `/home/u272872974/lh-backups/`.
+4. Download the newest `lh-db-YYYY-MM-DD.lhbk`.
+5. Place it in `03_DAILY_BACKUPS/` and verify its SHA-256 against the value printed by the server response or the File Manager size.
+
+### 9.2 Decrypt a daily archive
 
 ```bash
-# SSH into Hostinger or use hPanel File Manager
-# Navigate to: /home/u272872974/lh-backups/
-# Download: lh-db-YYYY-MM-DD.lhbk
-```
-
-### Decrypt Daily Backup
-
-```bash
-# On your computer with Node.js 20+
-cd /path/to/laptops-hub
+# Node.js 20+ and the repository checkout
 npx tsx scripts/backup/logical-backup-tool.mts decrypt \
   --key /path/to/backup-private.pem \
   --in lh-db-2026-12-05.lhbk \
   --out backup-data.json
-# Enter passphrase when prompted
 ```
 
-### Restore to Disposable Database
+Set `LH_BACKUP_PASSPHRASE` to the daily key passphrase before running, or enter it when prompted.
+
+### 9.3 Restore into a disposable database
 
 ```bash
 npx tsx scripts/backup/logical-backup-tool.mts to-sql \
   --in backup-data.json \
   --out restore.sql
+```
 
-# In psql connected to a NEW/EMPTY database:
+In `psql` connected to a **new, empty** database built from `supabase/migrations`:
+
+```sql
 SET lh.allow_logical_restore = 'yes';
 \i restore.sql
 ```
 
-### Manual Deployment
+The restore SQL refuses to run against a database that already has products, orders or keepalive history.
+
+### 9.4 Restore the complete media archive
 
 ```bash
-# Download release artifact from GitHub Actions
-# Extract and run:
-node scripts/hostinger/deploy-archive.mjs /path/to/release.zip
+gpg --decrypt lh-media-2026-12-05-complete.tar.gpg | tar -xf -
 ```
+
+The archive contains `files/<storage key>` and `MEDIA_MANIFEST.json`. Upload the files back to the `cms-media` bucket preserving paths, then compare object count and SHA-256 values with the manifest.
+
+### 9.5 Manual deployment and rollback
+
+The production release artifact is `lh-release-c1fdffe6da99.zip`. Deployment and rollback steps are in `04_RELEASES_AND_DEPLOYMENT/DEPLOYMENT_AND_ROLLBACK.md` and doc 24.
 
 ---
 
-## 9. Client Actions Required
+## 10. Client actions required
 
-### For Official Delivery Completion
+These are the only actions that cannot be performed by the developer account.
 
 | # | Action | Priority |
 |---|--------|----------|
-| 1 | Copy backup archives from `D:/LaptopsHub-Backups/` to your storage | **Required** |
-| 2 | Store passphrases in password manager | **Required** |
-| 3 | Verify Supabase org ownership in dashboard | **Required** |
-| 4 | Verify Resend account ownership | **Required** |
-| 5 | Verify Admin sign-in at `/admin` | **Required** |
-| 6 | Merge PR #140 | **Required** |
-
-### Optional
-
-| # | Action |
-|---|--------|
-| 7 | Verify Search Console access |
-| 8 | Set up UptimeRobot monitoring |
-| 9 | Remove developer access (after stabilization) |
+| 1 | Download the newest server `.lhbk` from `/home/u272872974/lh-backups/` via hPanel File Manager or SFTP and add it to `03_DAILY_BACKUPS/` | Required |
+| 2 | Copy the delivery package and the separate credential custody folder to client-controlled storage | Required |
+| 3 | Store all passphrases and the daily private key in the client password manager, then delete the developer copies after a successful decrypt | Required |
+| 4 | Confirm Supabase organization owner role in the dashboard | Required |
+| 5 | Confirm Resend account ownership and that `send.laptopshub.pk` is in the client account | Required |
+| 6 | Sign in to `/admin` with the client owner account | Required |
+| 7 | Merge PR #140 (developer is not an admin and cannot merge) | Required |
+| 8 | Verify Search Console access | Optional |
+| 9 | Set up independent uptime monitoring | Optional |
+| 10 | Remove developer access after stabilization | Optional |
 
 ---
 
-## 10. Acceptance Acknowledgment
+## 11. Acceptance acknowledgment
 
-By acknowledging this delivery:
+By acknowledging this delivery, the client confirms:
 
-- The client confirms receipt of all technical documentation
-- The client confirms access to production systems
-- The client accepts responsibility for ongoing operations
-- Future maintenance and feature development are subject to separate agreement
+- Receipt of the documentation and recovery package.
+- Access to the production systems listed in section 2.
+- Responsibility for ongoing operations, renewals and monitoring.
+- That future maintenance and feature development are subject to a separate agreement.
 
-**Technical handover is complete when:**
-- [ ] Backup archives received
-- [ ] Passphrases stored securely
-- [ ] Platform access verified
-- [ ] PR #140 merged
-- [ ] This acknowledgment confirmed
+Technical handover is complete when:
 
----
-
-**Upon completion of all required actions:**
-
-## LAPTOPS HUB — OFFICIAL CLIENT DELIVERY COMPLETE
+- [ ] The server daily archive has been downloaded and verified.
+- [ ] The package and credential custody folder are in client storage.
+- [ ] Passphrases and private keys are in the client password manager.
+- [ ] Platform access is verified.
+- [ ] PR #140 is merged.
+- [ ] This acknowledgment is confirmed.
 
 ---
 
-*Document prepared: 2026-12-05*  
-*Production release: c1fdffe6da99dc7a978cf3487f06c391eae7a64f*  
+*Prepared: 2026-12-05*
+*Production release: `c1fdffe6da99dc7a978cf3487f06c391eae7a64f`*
 *Repository: github.com/infolaptopshub-hue/laptops-hub*

@@ -124,7 +124,7 @@ When `?media=1` is passed to the backup endpoint:
 
 ### Media Mirror Behavior
 
-The media mirror (`/home/u272872974/cms-media/`) is incremental:
+The media mirror (`/home/u272872974/lh-backups/media/`) is incremental:
 
 | Behavior | Implementation |
 |----------|----------------|
