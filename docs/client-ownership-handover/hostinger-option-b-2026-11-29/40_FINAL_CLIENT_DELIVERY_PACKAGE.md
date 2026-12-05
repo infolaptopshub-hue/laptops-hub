@@ -59,14 +59,25 @@
 | Public Key | `daily-backup-keys/backup-public.pem` | Already on server |
 | Passphrase | `KEY-daily-backup-private-key.txt` | Unlock private key |
 
-### Latest Daily Backup
+### Latest Verified Daily Backup
 
 | Item | Value |
 |------|-------|
-| File | `lh-db-2026-12-05.lhbk` |
+| File | `lh-db-2026-12-05-verified.lhbk` |
+| Location | `D:/LaptopsHub-Backups/daily-archives/` |
+| Size | 190,210 bytes |
+| SHA-256 | `fcdc7d6e707cc8c9e8f0f074fd3661e3d99ff3c3bb1ac86690804430fddcdd97` |
+| Created | 2026-12-05T11:16:33.727Z (post-transfer verified) |
+| Contents | 235 products, 964 media refs, 2 orders, 2 auth users |
+
+### Server Daily Backups
+
+| Item | Value |
+|------|-------|
 | Location | Server: `/home/u272872974/lh-backups/` |
-| Size | ~196 KB |
-| Created | 2026-12-05 (automated daily at 21:40 UTC) |
+| Format | `lh-db-YYYY-MM-DD.lhbk` |
+| Schedule | Daily at 21:40 UTC |
+| Retention | 2 most recent files |
 
 ### Storage Media Recovery
 
@@ -95,11 +106,16 @@
 
 **Evidence:** Doc 35 §8, Doc 34, Doc 22
 
-### Live Backup Decrypt/Restore Test (Post-Transfer)
+### Post-Transfer Live Archive Verification (2026-12-05)
 
-- Export from production: ✅ 235 products, 964 media, 2 orders
-- Decrypt with daily keys: ✅ Success
-- Generate restore SQL: ✅ 1.2 MB SQL file
+| Step | Result |
+|------|--------|
+| Export from production | ✅ 235 products, 964 media refs, 2 orders, 2 auth users |
+| Encrypt with public key | ✅ 190,210 bytes |
+| Decrypt with private key | ✅ Identical JSON output |
+| Generate restore SQL | ✅ 1,258,465 bytes with all 4 safeguards |
+
+The verified daily archive (`lh-db-2026-12-05-verified.lhbk`) uses identical format to automated server backups and has been tested through the complete recovery chain.
 
 ---
 
