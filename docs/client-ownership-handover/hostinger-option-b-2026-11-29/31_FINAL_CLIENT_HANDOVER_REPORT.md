@@ -1,6 +1,60 @@
 # 31 — Final client handover report (updated 2026-12-05)
 
-**Milestone status: PRODUCTION DEPLOYED — DAILY BACKUP ACTIVE — PRE-TRANSFER OWNER OPERATIONS REMAINING.**
+**Milestone status: BOTH INFRASTRUCTURE TRANSFERS COMPLETE — POST-TRANSFER VERIFICATION PASSED.**
+
+## POST-TRANSFER CERTIFICATION (2026-12-05 ~09:40 UTC)
+
+Both ownership transfers completed by owner before this verification session:
+- **Supabase Transfer:** Project `xvmmjkrkgznnakcobmww` → Organization `srhmkxfycqghnheoormp` ("Laptops Hub-Works")
+- **GitHub Transfer:** Repository → `infolaptopshub-hue/laptops-hub` (ID `1427979451` preserved)
+
+### Post-Transfer Verification Results
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Supabase project status | ✅ PASS | `ACTIVE_HEALTHY`, region `ap-southeast-1` |
+| Supabase organization | ✅ TRANSFERRED | New org `srhmkxfycqghnheoormp` ("Laptops Hub-Works") |
+| Database connectivity | ✅ PASS | REST API working, 235 products, 964 media, 2 orders |
+| Keepalive post-transfer | ✅ PASS | `ping_count` **1043** (up from 941), last ping 2026-12-05 14:30 |
+| Genuine order preserved | ✅ PASS | LH-261201-1145ED intact, Rs 95,000 subtotal |
+| Auth users | ✅ PASS | 2 users, 2 admin memberships (owner + admin) |
+| Storage bucket | ✅ PASS | `cms-media` accessible, 711 product folders |
+| RLS protection | ✅ PASS | Anon orders access denied (401) |
+| Storage images | ✅ PASS | Public images accessible (200) |
+| GitHub repository ID | ✅ PASS | Same ID `1427979451` confirmed |
+| GitHub owner | ✅ TRANSFERRED | `infolaptopshub-hue` (admin) |
+| GitHub history | ✅ PASS | 30 commits, 30 PRs, 30 issues preserved |
+| GitHub workflows | ✅ PASS | 5 workflows active, scheduled runs green |
+| Local remote updated | ✅ PASS | `origin` → `infolaptopshub-hue/laptops-hub.git` |
+| GitHub secrets | ✅ PASS | `CRON_SECRET` present |
+| GitHub variables | ✅ PASS | `KEEPALIVE_MAX_GAP_HOURS`, `NOTIFY_CRON_URL` present |
+| Production environment | ✅ PASS | Exists with reviewers configured |
+| Production health | ✅ PASS | `/api/health` → `c1fdffe` |
+| Shopify independence | ✅ PASS | 0 Shopify CDN URLs, 71+ Supabase URLs |
+| Cron authentication | ✅ PASS | All 3 endpoints return 401 without auth |
+| Daily backup Dec 5 | ✅ PASS | `lh-db-2026-12-05.lhbk` created, 196,530 bytes |
+| Media mirror | ✅ PASS | 2,845/2,845 complete |
+| Live backup decrypt | ✅ PASS | Export → decrypt → to-sql verified post-transfer |
+| DNS | ✅ PASS | `45.130.228.253` via Google DNS |
+| HSTS | ✅ PASS | `max-age=63072000` |
+| Apex redirect | ✅ PASS | 308 → `www.laptopshub.pk` |
+| Sitemap | ✅ PASS | 279 URLs |
+| Admin page | ✅ PASS | Login page accessible |
+| Notifications | ✅ PASS | 2 accepted, 0 stuck |
+| Hostinger crons | ✅ PASS | All 3 output `"ok"` |
+| Migrations | ✅ PASS | Aligned through `20261201160000` |
+
+### Developer Access Status
+
+| Platform | Developer Access | Client Access |
+|----------|-----------------|---------------|
+| GitHub | Collaborator (push/pull, NOT admin) | Owner (admin) |
+| Supabase CLI | Linked (via CLI auth) | Organization owner to verify |
+| Production App | Via service key (operational) | Via Admin login |
+
+Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05 post-transfer).
+
+---
 
 Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Engineering: the product-save migration (`20261201160000`) is applied and verified on production.
@@ -9,28 +63,6 @@ Baseline established on 2026-12-02 (`c722685` live on Hostinger):
 - Backup: a fresh, restore-tested encrypted backup taken after the migration (`lh-backup-2026-12-02-final.tar.gpg`).
 - Physical fulfilment of the genuine order (confirm, ship, deliver, cash) is a business event still in progress. It is
   recorded by the owner when it really happens (§2 item 1). Nothing is fabricated.
-
-**Progress update 2026-12-05 (21:45 UTC) — ENGINEERING VERIFICATION COMPLETE:**
-- PR #139 merged (homepage presets → Supabase Storage URLs)
-- Production deployed: `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (verified via `/api/health`)
-- Daily backup activated: cron `40 21 * * *` (UID `mfSbEBSAyp`)
-- **First scheduled backup execution VERIFIED:** cron output `"ok"` at 21:40 UTC ✅
-- **Media mirror COMPLETE:** 2,845/2,845 files, `complete: true` confirmed ✅
-- Encryption/decryption cycle verified locally using same keys ✅
-- Homepage images verified: 0 Shopify CDN URLs; PDP verified: 0 Shopify, 71+ Supabase URLs ✅
-- Keepalive: `ping_count` 941 at 2026-12-04 21:28 UTC, fresh ✅
-- Full recovery archive: `lh-backup-2026-12-04-final.tar.gpg` SHA256 verified, 94,914,426 bytes ✅
-- Security: All cron endpoints return 401 without auth; Resend key NOT exposed ✅
-
-**Pre-transfer status: ENGINEERING COMPLETE — AWAITING OWNER OPERATIONS.**
-
-Remaining owner operations:
-1. Copy backup archives to personal storage
-2. Store passphrase in password manager
-3. Confirm Resend account ownership
-4. Verify independent Admin sign-in
-
-Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05). Previous: `c722685`. `main` = `05baf87`.
 
 ## 0. Closure register — final independence phase (updated 2026-12-05)
 

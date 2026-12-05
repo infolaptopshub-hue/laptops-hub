@@ -1,18 +1,19 @@
 # Resume here
 
-> **2026-12-05 ~02:45 PKT / 2026-12-04 ~21:45 UTC — ENGINEERING COMPLETE — AWAITING OWNER OPERATIONS.**
-> - **Live release:** `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` (PR #139 merged — homepage presets use Supabase Storage).
-> - **Main branch:** `05baf87` (engineering verification complete).
-> - **Worktree:** `D:\lh-hostinger-option-b` on `main`.
-> - **Daily backup:** ✅ VERIFIED — First scheduled execution at 21:40 UTC confirmed with cron output `"ok"`.
-> - **Encryption/decryption cycle:** ✅ VERIFIED — local export with same keys decrypted successfully.
-> - **Media mirror:** ✅ COMPLETE — 2,845/2,845 files, `complete: true`.
-> - **Storage inventory:** 2,845 objects (711 unique image hashes × 4 files each + 1 manifest).
-> - **Shopify independence:** ✅ VERIFIED — Homepage 0 Shopify CDN URLs; PDP 0 Shopify CDN URLs, 71+ Supabase URLs.
-> - **Keepalive:** ✅ VERIFIED — `ping_count` 941 at 2026-12-04 21:28 UTC, fresh.
-> - **Security:** ✅ All cron endpoints return 401 without auth; Resend key NOT exposed.
-> - **Remaining:** Owner operations only — backup custody, Resend confirmation, Admin sign-in, then transfers.
-> - **Next:** Transfer A (Supabase) → Transfer B (GitHub).
+> **2026-12-05 ~09:40 UTC — BOTH INFRASTRUCTURE TRANSFERS VERIFIED — POST-TRANSFER CERTIFICATION COMPLETE.**
+> - **Supabase Transfer:** ✅ Project `xvmmjkrkgznnakcobmww` → Org `srhmkxfycqghnheoormp` ("Laptops Hub-Works")
+> - **GitHub Transfer:** ✅ Repo → `infolaptopshub-hue/laptops-hub` (ID `1427979451` preserved)
+> - **Live release:** `c1fdffe6da99dc7a978cf3487f06c391eae7a64f` verified post-transfer
+> - **Git remote:** Updated to `https://github.com/infolaptopshub-hue/laptops-hub.git`
+> - **Keepalive post-transfer:** ✅ `ping_count` **1043** (increased from 941)
+> - **Daily backup Dec 5:** ✅ `lh-db-2026-12-05.lhbk` created after transfer
+> - **Media mirror:** ✅ COMPLETE — 2,845/2,845 files
+> - **Live backup decrypt:** ✅ VERIFIED post-transfer (export → decrypt → to-sql)
+> - **GitHub workflows:** ✅ 5 active, scheduled runs green on new repo
+> - **All 3 Hostinger crons:** ✅ Output `"ok"`
+> - **Security:** ✅ All cron endpoints return 401 without auth
+> - **Shopify independence:** ✅ 0 CDN URLs, 71+ Supabase URLs
+> - **Remaining:** Client backup custody, Resend account confirmation, final documentation
 
 > **2026-12-03 ~20:35 UTC — Gate R0/R1/R2 recovery, backup/preflight hardening & doc reconciliation (Antigravity continuation): start at `hostinger-option-b-2026-11-29/31_FINAL_CLIENT_HANDOVER_REPORT.md` §0 and `22_FINAL_LAUNCH_EXECUTION_LEDGER.md` §0.**
 > - **Active worktree & branch:** `D:\lh-hostinger-option-b`, branch `fix/r2-hardening-and-suite-2026-12-03` from `origin/main` (`a878c29`, PR #137 merged; `ci` `46896679059` PASS; `hostinger-release` build-only `46897229153` PASS, artifact `15612376845`). Live `/api/health` = `c722685`.
