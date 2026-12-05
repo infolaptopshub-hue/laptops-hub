@@ -16,10 +16,10 @@
 | Supabase ownership | PASS | Project `xvmmjkrkgznnakcobmww` in client org `srhmkxfycqghnheoormp`, `ACTIVE_HEALTHY` |
 | GitHub ownership | PASS | `infolaptopshub-hue/laptops-hub`; client account has admin |
 | Daily backups | PASS | Server archive `lh-db-2026-12-05.lhbk` written 2026-12-05 14:41 UTC (196,539 bytes) |
-| Keepalive | PASS | Counter 1,090 at 2026-12-05 14:50 UTC, advancing via Hostinger cron |
+| Keepalive | PASS | Counter 1,096 at 2026-12-05 15:30 UTC, advancing via Hostinger cron (`hostinger-cron`) |
 | Notification processing | PASS | Hostinger cron every 10 minutes; outbox 2 accepted, 0 pending/failed |
-| Recovery package | PASS | Full archive, complete media archive, daily archive and restore drill evidence assembled |
-| Documentation PR #140 | OWNER ACTION | Open, mergeable, CI green; developer account has write access only, not admin |
+| Recovery package | PASS | Full archive (996 entries), complete media archive (2,845 files), daily archive and restore drill verified |
+| Documentation PR #140 | PASS | Merged 2026-12-05T15:17:47Z, merge commit `543d7f0`, CI green |
 
 ---
 
@@ -30,9 +30,9 @@
 | Hostinger | Client (`u272872974`) | Full admin | None | None |
 | WebSouls (domain) | Client | Full admin | None | None |
 | DNS | Via Hostinger | Full | None | None |
-| Supabase | Client org `srhmkxfycqghnheoormp` | Organization member (owner role to confirm in dashboard) | CLI member | Client confirms owner role |
-| GitHub | `infolaptopshub-hue` | Admin | Collaborator (write, not admin) | Client merges PR #140 and later removes collaborator |
-| Resend | Client account (to confirm) | Domain `send.laptopshub.pk` verified | API key holder | Client confirms account ownership |
+| Supabase | Client org `srhmkxfycqghnheoormp` | `infolaptopshub@gmail.com` confirmed `Owner` via API (`mfa_enabled: false`) | `Developer` role via CLI | Client confirms dashboard sign-in & enables MFA |
+| GitHub | `infolaptopshub-hue` | Admin | Collaborator (write, not admin); still in `production` env `required_reviewers` | PR #140 merged (`543d7f0`); client updates `production` reviewer and later removes collaborator |
+| Resend | Client account (to confirm) | Domain `send.laptopshub.pk` verified | Active key (`RESEND-FOR HOSTINGER`) has `full_access` | Client confirms account ownership & rotates to client `sending_access` key |
 | Merchant admin | Client | Owner + Admin roles | None | Client confirms sign-in |
 | Search Console | Business Gmail | To confirm | None | Optional client check |
 | Backup storage | Client custody | Package prepared | Developer holds a copy until custody transfer | Client copies archives and passphrases |
@@ -156,7 +156,7 @@ Doc 35 section 8 records the earlier `keygen -> export -> decrypt -> to-sql -> p
 | Notification retry | Scheduled | GitHub Actions | Running |
 | Site health monitor | Hourly | GitHub Actions | Running |
 
-Current keepalive counter: **1,090** at 2026-12-05 14:50 UTC (`hostinger-notifications-cron:hostinger`).
+Current keepalive counter: **1,096** at 2026-12-05 15:30 UTC (`hostinger-cron`).
 
 ---
 
@@ -164,8 +164,8 @@ Current keepalive counter: **1,090** at 2026-12-05 14:50 UTC (`hostinger-notific
 
 | Platform | Access level | Purpose |
 |----------|--------------|---------|
-| GitHub | Collaborator: write, push, triage; **not admin** | Stabilization support |
-| Supabase | Organization member via CLI | Stabilization support |
+| GitHub | Collaborator: write, push, triage; **not admin** (still listed in `production` env `required_reviewers`) | Stabilization support |
+| Supabase | `Developer` role in org `srhmkxfycqghnheoormp` (`infolaptopshub@gmail.com` is `Owner`) | Stabilization support |
 
 Remove developer access when all of the following hold:
 
@@ -262,10 +262,10 @@ These are the only actions that cannot be performed by the developer account.
 | 1 | Download the newest server `.lhbk` from `/home/u272872974/lh-backups/` via hPanel File Manager or SFTP and add it to `03_DAILY_BACKUPS/` | Required |
 | 2 | Copy the delivery package and the separate credential custody folder to client-controlled storage | Required |
 | 3 | Store all passphrases and the daily private key in the client password manager, then delete the developer copies after a successful decrypt | Required |
-| 4 | Confirm Supabase organization owner role in the dashboard | Required |
-| 5 | Confirm Resend account ownership and that `send.laptopshub.pk` is in the client account | Required |
+| 4 | Confirm Supabase dashboard sign-in and enable MFA (`Owner` role already API-verified for `infolaptopshub@gmail.com`) | Required |
+| 5 | Confirm Resend account ownership and rotate `RESEND-FOR HOSTINGER` (`full_access`) to a client `sending_access` key | Required |
 | 6 | Sign in to `/admin` with the client owner account | Required |
-| 7 | Merge PR #140 (developer is not an admin and cannot merge) | Required |
+| 7 | Update GitHub `production` env `required_reviewers` from `mudasarimamofficial` to `infolaptopshub-hue` (PR #140 already merged `543d7f0`) | Required |
 | 8 | Verify Search Console access | Optional |
 | 9 | Set up independent uptime monitoring | Optional |
 | 10 | Remove developer access after stabilization | Optional |
