@@ -15,8 +15,8 @@
 | Production application | PASS | `/api/health` returns `ok:true` for `c1fdffe` |
 | Supabase ownership | PASS | Project `xvmmjkrkgznnakcobmww` in client org `srhmkxfycqghnheoormp`, `ACTIVE_HEALTHY` |
 | GitHub ownership | PASS | `infolaptopshub-hue/laptops-hub`; client account has admin |
-| Daily backups | PASS | Server archive `lh-db-2026-12-05.lhbk` written 2026-12-05 14:41 UTC (196,539 bytes) |
-| Keepalive | PASS | Counter 1,096 at 2026-12-05 15:30 UTC, advancing via Hostinger cron (`hostinger-cron`) |
+| Daily backups | PASS (manual post-transfer; next scheduled 21:40 UTC) | Server archive `lh-db-2026-12-05.lhbk` written 2026-12-05 14:41:47 UTC by manual verification call (196,539 bytes); scheduled cron `40 21 * * *` active |
+| Keepalive | PASS | Counter 1,102 at 2026-12-05 16:20:05 UTC, advancing via Hostinger cron (`hostinger-notifications-cron:hostinger`) |
 | Notification processing | PASS | Hostinger cron every 10 minutes; outbox 2 accepted, 0 pending/failed |
 | Recovery package | PASS | Full archive (996 entries), complete media archive (2,845 files), daily archive and restore drill verified |
 | Documentation PR #140 | PASS | Merged 2026-12-05T15:17:47Z, merge commit `543d7f0`, CI green |
@@ -156,7 +156,7 @@ Doc 35 section 8 records the earlier `keygen -> export -> decrypt -> to-sql -> p
 | Notification retry | Scheduled | GitHub Actions | Running |
 | Site health monitor | Hourly | GitHub Actions | Running |
 
-Current keepalive counter: **1,096** at 2026-12-05 15:30 UTC (`hostinger-cron`).
+Current keepalive counter: **1,102** at 2026-12-05 16:20:05 UTC (`hostinger-notifications-cron:hostinger`). Note: the Dec 5 `lh-db-2026-12-05.lhbk` server archive (14:41:47 UTC) was produced by a manual post-transfer verification call; the next scheduled post-transfer run is due 2026-12-05 21:40 UTC (2026-12-06 02:40 PKT).
 
 ---
 

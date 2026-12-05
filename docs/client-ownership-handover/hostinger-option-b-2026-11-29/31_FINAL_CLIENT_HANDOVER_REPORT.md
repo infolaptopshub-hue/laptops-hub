@@ -15,7 +15,7 @@ Both ownership transfers completed by owner before this verification session:
 | Supabase project status | ✅ PASS | `ACTIVE_HEALTHY`, region `ap-southeast-1` |
 | Supabase organization | ✅ TRANSFERRED | New org `srhmkxfycqghnheoormp` ("Laptops Hub-Works") |
 | Database connectivity | ✅ PASS | REST API working, 235 products, 964 media, 2 orders |
-| Keepalive post-transfer | ✅ PASS | `ping_count` **1096** at 2026-12-05 15:30 UTC (`hostinger-cron`, up from 941 pre-transfer) |
+| Keepalive post-transfer | ✅ PASS | `ping_count` **1,102** at 2026-12-05 16:20:05 UTC (`hostinger-notifications-cron:hostinger`, up from 941 pre-transfer) |
 | Genuine order preserved | ✅ PASS | LH-261201-1145ED intact, Rs 95,000 subtotal |
 | Auth users | ✅ PASS | 2 users, 2 admin memberships (owner + admin) |
 | Storage bucket | ✅ PASS | `cms-media` accessible, 711 product folders |
@@ -75,10 +75,10 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Shopify retirement | DEFERRED | doc 32 §6 step 5 | after media run + 7 days | owner | no | no |
 | Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off; 2 accepted, 0 failed/pending (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
 | Resend account ownership | **OWNER to confirm** | domain verified (`ap-northeast-1`), sending works; active key has `full_access`; `task-723.log` verified free of `re_` keys | doc 39 §3 + rotate to `sending_access` | owner | no | no |
-| One-click release | **PASS** | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified | future releases follow same pattern | engineering | no | no |
-| Daily encrypted backup | **PASS POST-TRANSFER** | Cron `mfSbEBSAyp` output `"ok"`; `lh-db-2026-12-05.lhbk` created post-transfer; media mirror complete (2,845/2,845) | monthly download + test decrypt | owner | no | no |
-| Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-04-final.tar.gpg` sha256 verified (doc 34 §4); latest `lh-db-2026-12-05.lhbk` | copy + test decrypt | owner | **yes** | no |
-| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1096 at 2026-12-05 15:30 UTC (`hostinger-cron`); GitHub scheduled green; Hostinger cron `"ok"` | - | - | no | no |
+| Release & manual deploy (`deploy-archive.mjs`) | **PASS** (GitHub one-click deploy optional) | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified; `HOSTINGER_API_TOKEN` not yet in GitHub `production` secret (`build-only` mode passes) | future releases via `deploy-archive.mjs` or add `HOSTINGER_API_TOKEN` | engineering / owner | no | no |
+| Daily encrypted backup | **PASS (manual post-transfer; next scheduled 21:40 UTC)** | Cron `mfSbEBSAyp` (`40 21 * * *`) output `"ok"`; Dec 4 scheduled run wrote `lh-db-2026-12-04.lhbk`; manual post-transfer call wrote `lh-db-2026-12-05.lhbk` (196,539 B at 14:41:47 UTC); media mirror complete (2,845/2,845); next scheduled post-transfer run due 2026-12-05 21:40 UTC | download server `.lhbk` via hPanel/SFTP + monthly test decrypt | owner | no | no |
+| Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-04-final.tar.gpg` sha256 verified (doc 34 §4); `lh-media-2026-12-05-complete.tar.gpg` sha256 verified; server `lh-db-2026-12-05.lhbk` pending hPanel/SFTP download | copy to client storage + test decrypt | owner | completed (transfers done; blocks final acceptance) | no |
+| Keepalive | **PASS POST-TRANSFER** | `ping_count` **1,102** at 2026-12-05 16:20:05 UTC (`hostinger-notifications-cron:hostinger`); GitHub scheduled green; Hostinger crons `"ok"` | - | - | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
 | DNS / TLS / CRM | PASS | re-verified 2026-12-03/04: athena/apollo, Cloudflare/Google/Quad9/OpenDNS DoH `45.130.228.253`, Resend SPF/MX/DKIM intact, Let's Encrypt to Jan 2027, `sitemap.xml` 279 URLs, CRM 200 (doc 35 §1) | — | — | no | no |
 | Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |
@@ -125,8 +125,7 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
    - after one successful decrypt from the client copy, delete the developer copies.
 4. **`HOSTINGER_API_TOKEN`:** create it in hPanel and save it yourself as a `production` environment secret. Then
    tell engineering, which verifies one-click release.
-5. **Media rights and images:** authorize which product images may be used (doc 18 §3 / doc 32 §5). Keep the Shopify store open
-   until the migration is verified.
+5. **Media rights and images:** confirm rights metadata (Admin → Products → Media → Rights) per doc 18 §3 / doc 32 §5. Keep the Shopify store open until at least 2026-12-11 (7 days after final media deployment/verification) and zero Shopify dependencies remain.
 6. **Content:** the 5 hidden pages (`why-laptops-hub`, `how-to-choose`, `condition-guide`, `comparison-guide`, `order-inquiries`); reply to the real inquiry. Optional: a DMARC record (`p=none` first).
 7. **Resend account and Search Console owner:** confirm (doc 29 §D).
 8. **Transfers:** COMPLETE. Supabase project is in the client org (doc 30 section A); GitHub repository is in the client account (doc 30 section B). PR #140 was merged on 2026-12-05 (merge commit `543d7f0`); no further owner action is needed for the transfer.

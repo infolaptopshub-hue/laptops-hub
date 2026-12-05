@@ -18,13 +18,13 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 
 | Metric | Measured Value | Free Limit | Usage |
 |--------|----------------|------------|-------|
-| Database size | **21 MB** | 500 MB | **4.2%** |
+| Database size | **22.04 MB** (~21.02 MiB) | 500 MB | **~4.41%** (decimal) |
 | Products | 235 rows | — | — |
 | Product media refs | 964 rows | — | — |
 | Orders | 2 rows | — | — |
 | Audit logs | 74 rows | — | — |
 
-**Measurement method:** `SELECT pg_database_size(current_database())` via Supabase CLI returned 22,042,291 bytes (21 MB).
+**Measurement method:** `SELECT pg_database_size(current_database())` via Supabase CLI returned 22,042,291 bytes (22.042 MB decimal / ~21.02 MiB).
 
 **Largest tables:**
 - `product_media`: 568 KB
@@ -32,9 +32,9 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 - `auth.users`: 256 KB
 - `product_variants`: 160 KB
 
-**Headroom:** ~479 MB available for growth.
+**Headroom:** ~477.96 MB decimal available before the 500 MB project limit.
 
-**Growth rate:** Negligible. Orders and audit logs are the primary growth drivers; at current activity levels, years of headroom exist.
+**Growth rate:** Current growth from orders and audit logs is small at observed activity; multi-year forecasts are not guaranteed and depend on future order volume, content, and traffic.
 
 ---
 
@@ -42,9 +42,9 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 
 | Metric | Measured Value | Free Limit | Usage |
 |--------|----------------|------------|-------|
-| Total storage | **127.6 MiB** | 1 GB | **~12.5%** |
+| Total storage | **133.79 MB** (~127.6 MiB) | 1 GB | **~13.38%** (decimal) |
 | Total objects | 2,845 | — | — |
-| Product folders | 711 | — | — |
+| Content-hash folders | 711 | — | — |
 
 **Measurement method:** Complete production Storage inventory (2,845 objects, 133,792,859 bytes).
 
@@ -53,9 +53,9 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 - WebP derivatives (w480, w960, w1440)
 - Favicon and other assets
 
-**Headroom:** ~872 MB available.
+**Headroom:** ~866.21 MB decimal available before 1 GB (1,000 MB decimal), subject to verification of any other buckets or org-wide totals in the Supabase dashboard.
 
-**Capacity:** Approximately 4,800 additional products at current average size (~180 KB per product including derivatives).
+**Illustrative catalog scaling (not a hard limit):** At the observed complete inventory across 235 products (~0.569 MB/product decimal average across originals, derivatives, and existing assets), illustrative totals would be roughly ~569 MB at 1,000 products, ~854 MB at 1,500 products, and ~996 MB at 1,750 products. Actual consumption depends on photos per product, image deduplication, deleted historical objects, and non-product assets.
 
 ---
 
@@ -158,10 +158,10 @@ All essential operations run on **Hostinger alone**:
 
 | Resource | Current | Limit | Available | Usage |
 |----------|---------|-------|-----------|-------|
-| Database | 21 MB | 500 MB | 479 MB | 4.2% |
-| Storage | 128 MB | 1 GB | 872 MB | 12.5% |
-| Uncached egress | ~31 MB/mo (backup) | 5 GB/mo | ~4.97 GB | <1% |
-| Cached egress | Unknown | 5 GB/mo | Unknown | Verify in dashboard |
+| Database | 22.04 MB (~21.02 MiB) | 500 MB | ~477.96 MB | ~4.41% |
+| Storage | 133.79 MB (~127.6 MiB) | 1 GB | ~866.21 MB | ~13.38% (verify org total) |
+| Uncached egress | Unknown total (~31 MB/mo backup only) | 5 GB/mo (org-wide) | Unknown (verify in dashboard) | <1% backup only; total unverified |
+| Cached egress | Unknown | 5 GB/mo (org-wide) | Unknown (verify in dashboard) | Verify in dashboard |
 
 ---
 
@@ -236,7 +236,7 @@ If limits approach, these options are available **without upgrading**:
 
 **Supabase Free tier is subject to:**
 - Provider policy changes
-- Inactivity pauses (prevented by keepalive cron)
+- Inactivity pauses (risk reduced by monitored keepalive cron; not guaranteed against provider rules or outages)
 - Rate limits during traffic spikes
 - No guaranteed SLA
 
@@ -268,9 +268,9 @@ If limits approach, these options are available **without upgrading**:
 
 Laptops HUB is **sustainably architected** for Free-tier operation:
 
-- Database usage: **4.2%** of 500 MB limit (21 MB actual)
-- Storage usage: **~12.5%** of 1 GB limit (128 MB actual)
-- Backup egress: **~0.6%** of 5 GB uncached limit
+- Database usage: **~4.41%** of 500 MB limit (22.04 MB decimal / ~21.02 MiB actual)
+- Storage usage: **~13.38%** of 1 GB limit (133.79 MB decimal / ~127.6 MiB actual)
+- Backup egress: **~0.6%** of 5 GB uncached limit (backup contribution only; total uncached egress requires dashboard verification)
 - Cached egress: **Requires dashboard verification**
 - Automation: **Fully independent** of developer/Vercel
 - Backup costs: **Zero** (runs on existing Hostinger)
