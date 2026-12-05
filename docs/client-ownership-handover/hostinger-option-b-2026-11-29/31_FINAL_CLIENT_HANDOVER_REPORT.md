@@ -15,7 +15,7 @@ Both ownership transfers completed by owner before this verification session:
 | Supabase project status | ✅ PASS | `ACTIVE_HEALTHY`, region `ap-southeast-1` |
 | Supabase organization | ✅ TRANSFERRED | New org `srhmkxfycqghnheoormp` ("Laptops Hub-Works") |
 | Database connectivity | ✅ PASS | REST API working, 235 products, 964 media, 2 orders |
-| Keepalive post-transfer | ✅ PASS | `ping_count` **1043** (up from 941), last ping 2026-12-05 14:30 |
+| Keepalive post-transfer | ✅ PASS | `ping_count` **1096** at 2026-12-05 15:30 UTC (`hostinger-cron`, up from 941 pre-transfer) |
 | Genuine order preserved | ✅ PASS | LH-261201-1145ED intact, Rs 95,000 subtotal |
 | Auth users | ✅ PASS | 2 users, 2 admin memberships (owner + admin) |
 | Storage bucket | ✅ PASS | `cms-media` accessible, 711 product folders |
@@ -48,8 +48,8 @@ Both ownership transfers completed by owner before this verification session:
 
 | Platform | Developer Access | Client Access |
 |----------|-----------------|---------------|
-| GitHub | Collaborator (push/pull, NOT admin) | Owner (admin) |
-| Supabase CLI | Linked (via CLI auth) | Organization owner to verify |
+| GitHub | Collaborator (push/pull, NOT admin); still in `production` env `required_reviewers` | Owner (`infolaptopshub-hue`, admin; update `production` reviewer) |
+| Supabase CLI | Linked (`Developer` role in org, `mfa_enabled: false`) | `infolaptopshub@gmail.com` confirmed `Owner` via API (`mfa_enabled: false`) |
 | Production App | Via service key (operational) | Via Admin login |
 
 Production release: **`c1fdffe`** (`/api/health`, verified 2026-12-05 post-transfer).
@@ -74,11 +74,11 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
 | Product media off Shopify | **PASS** | 964/964 migrated to Supabase Storage; PR #139 merged; homepage presets verified on production (`c1fdffe`) using Supabase URLs | Shopify retirement when ready | owner | no | no |
 | Shopify retirement | DEFERRED | doc 32 §6 step 5 | after media run + 7 days | owner | no | no |
 | Notification settings | PASS (as configured) / OWNER decision | staff alert to business Gmail; customer emails off; inquiry alerts off; 2 accepted, 0 failed/pending (doc 35 §1) | choose per doc 39 §2 | owner | no | no |
-| Resend account ownership | **OWNER to confirm** | domain verified, sending works | doc 39 §3 | owner | no | no |
+| Resend account ownership | **OWNER to confirm** | domain verified (`ap-northeast-1`), sending works; active key has `full_access`; `task-723.log` verified free of `re_` keys | doc 39 §3 + rotate to `sending_access` | owner | no | no |
 | One-click release | **PASS** | `c1fdffe` deployed via `deploy-archive.mjs`; Hostinger CLI auth works; artifact verified | future releases follow same pattern | engineering | no | no |
 | Daily encrypted backup | **PASS POST-TRANSFER** | Cron `mfSbEBSAyp` output `"ok"`; `lh-db-2026-12-05.lhbk` created post-transfer; media mirror complete (2,845/2,845) | monthly download + test decrypt | owner | no | no |
 | Client custody of full backup | OWNER OPERATION | `lh-backup-2026-12-04-final.tar.gpg` sha256 verified (doc 34 §4); latest `lh-db-2026-12-05.lhbk` | copy + test decrypt | owner | **yes** | no |
-| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1090 at 2026-12-05 14:50 UTC (`hostinger-notifications-cron:hostinger`); GitHub scheduled green; Hostinger cron `"ok"` | - | - | no | no |
+| Keepalive | **PASS POST-TRANSFER** | `ping_count` 1096 at 2026-12-05 15:30 UTC (`hostinger-cron`); GitHub scheduled green; Hostinger cron `"ok"` | - | - | no | no |
 | External uptime monitor | OWNER OPERATION | doc 35 §5 | free account in business name | owner | no | no |
 | DNS / TLS / CRM | PASS | re-verified 2026-12-03/04: athena/apollo, Cloudflare/Google/Quad9/OpenDNS DoH `45.130.228.253`, Resend SPF/MX/DKIM intact, Let's Encrypt to Jan 2027, `sitemap.xml` 279 URLs, CRM 200 (doc 35 §1) | — | — | no | no |
 | Security + privacy audit | PASS | doc 35 §2; 0 dependency vulnerabilities; SSRF/lock/restore guards added | repo visibility choice doc 35 §3 | owner | no | no |

@@ -89,7 +89,7 @@ When `?media=1` is passed to the backup endpoint:
 | New/modified file download | Varies (only changed files) |
 | Unchanged files | **Skipped** (checked by size + mtime) |
 
-**Client verification required:** Log into Supabase dashboard → Project Settings → Usage to view actual bandwidth consumption.
+**Client verification required:** Log into Supabase dashboard → Organization / Project Settings → Usage to view actual monthly cached and uncached bandwidth consumption. (Supabase Management API v1 confirmed `plan: free` with only 1 project in org `srhmkxfycqghnheoormp` and exposed `80,910` total API requests via `usage.api-requests-count`, but does not expose byte-level cached/uncached egress totals.)
 
 ---
 
