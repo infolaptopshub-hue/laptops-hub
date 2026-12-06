@@ -164,7 +164,7 @@ Current keepalive counter: **1,096** at 2026-12-05 15:30 UTC (`hostinger-cron`).
 
 | Platform | Access level | Purpose |
 |----------|--------------|---------|
-| GitHub | Collaborator: write, push, triage; **not admin** (still listed in `production` env `required_reviewers`) | Stabilization support |
+| GitHub | Collaborator: write, push, triage; **not admin**. Removed from `production` reviewers on 2026-12-06 (now `infolaptopshub-hue`) | Stabilization support |
 | Supabase | `Developer` role in org `srhmkxfycqghnheoormp` (`infolaptopshub@gmail.com` is `Owner`) | Stabilization support |
 
 Remove developer access when all of the following hold:
@@ -202,13 +202,22 @@ Removal sequence: remove the GitHub collaborator, remove the Supabase organizati
 
 ## 9. Recovery instructions
 
-### 9.1 Download the server daily archive (client action)
+### 9.1 Monthly off-site copy (client routine, no extra cost)
 
-1. Sign in to hPanel as the Hostinger account owner.
-2. Open **Files -> File Manager** (or connect with SFTP).
-3. Navigate to `/home/u272872974/lh-backups/`.
-4. Download the newest `lh-db-YYYY-MM-DD.lhbk`.
-5. Place it in `03_DAILY_BACKUPS/` and verify its SHA-256 against the value printed by the server response or the File Manager size.
+Done once for this delivery on 2026-12-06: the encrypted package is in the business Google Drive and was
+downloaded back, rejoined and decrypted successfully. That was a one-time copy. The daily Hostinger backups stay
+on Hostinger unless someone copies them. Each month (first week):
+
+1. Sign in to hPanel → Websites → laptopshub.pk → Files → File Manager → `lh-backups`.
+2. Right-click the newest `lh-db-YYYY-MM-DD.lhbk` → Download. It is already encrypted.
+3. Check that the downloaded size equals the size shown in File Manager.
+4. Upload it to the Google Drive folder `Laptops HUB Recovery Package 2026-12-06 (encrypted, no keys)` (or a sibling
+   folder `Laptops HUB Monthly Backups`). Never put passphrases or the private key in Drive.
+5. Every three months, have an engineer decrypt one monthly copy (§9.2) to prove the key still works.
+
+Product images change rarely. After large catalogue changes, an engineer should make a new encrypted media archive
+(same method as `lh-media-2026-12-05-complete.tar.gpg`). No Google credentials are stored on Hostinger, and
+nothing here needs a paid service.
 
 ### 9.2 Decrypt a daily archive
 
@@ -259,13 +268,18 @@ These are the only actions that cannot be performed by the developer account.
 
 | # | Action | Priority |
 |---|--------|----------|
-| 1 | Download the newest server `.lhbk` from `/home/u272872974/lh-backups/` via hPanel File Manager or SFTP and add it to `03_DAILY_BACKUPS/` | Required |
-| 2 | Copy the delivery package and the separate credential custody folder to client-controlled storage | Required |
-| 3 | Store all passphrases and the daily private key in the client password manager, then delete the developer copies after a successful decrypt | Required |
-| 4 | Confirm Supabase dashboard sign-in and enable MFA (`Owner` role already API-verified for `infolaptopshub@gmail.com`) | Required |
-| 5 | Confirm Resend account ownership and rotate `RESEND-FOR HOSTINGER` (`full_access`) to a client `sending_access` key | Required |
-| 6 | Sign in to `/admin` with the client owner account | Required |
-| 7 | Update GitHub `production` env `required_reviewers` from `mudasarimamofficial` to `infolaptopshub-hue` (PR #140 already merged `543d7f0`) | Required |
+Updated 2026-12-06. Done: server archive retrieved and restored; encrypted package in the business Google Drive and
+verified by download, rejoin, SHA-256 and decryption; Resend ownership (sole member `infolaptopshub@gmail.com`) and
+verified domain confirmed; Admin Owner session confirmed; GitHub `production` reviewer changed.
+
+| # | Action | Priority |
+|---|--------|----------|
+| 1 | Receive the credential folder from the developer in person (USB) and put the four recovery secrets into the business password manager (see `README_CREDENTIAL_CUSTODY.md` in that folder) | Required |
+| 2 | Turn on two-step login for the business GitHub account (`infolaptopshub-hue`); Resend sign-in uses it | Required |
+| 3 | Turn on MFA for the Supabase owner account (Account → Security) | Required |
+| 4 | Resend: create a `sending_access` key for `send.laptopshub.pk`, put it in Hostinger `RESEND_API_KEY`, restart, then tell engineering to verify and revoke the old full-access keys | Recommended |
+| 5 | Confirm you can sign in to `/admin` yourself (password known to you) | Required |
+| 6 | Send the acceptance reply (doc `40_HANDOVER_ACKNOWLEDGEMENT_AND_DELIVERY_MESSAGE.md`) | Required |
 | 8 | Verify Search Console access | Optional |
 | 9 | Set up independent uptime monitoring | Optional |
 | 10 | Remove developer access after stabilization | Optional |
@@ -283,11 +297,12 @@ By acknowledging this delivery, the client confirms:
 
 Technical handover is complete when:
 
-- [ ] The server daily archive has been downloaded and verified.
-- [ ] The package and credential custody folder are in client storage.
+- [x] The server daily archive has been downloaded and verified (2026-12-06).
+- [x] The encrypted package is in client storage (business Google Drive, verified 2026-12-06).
+- [ ] The credential folder is in client custody.
 - [ ] Passphrases and private keys are in the client password manager.
 - [ ] Platform access is verified.
-- [ ] PR #140 is merged.
+- [x] PR #140 is merged (and #141, #142).
 - [ ] This acknowledgment is confirmed.
 
 ---

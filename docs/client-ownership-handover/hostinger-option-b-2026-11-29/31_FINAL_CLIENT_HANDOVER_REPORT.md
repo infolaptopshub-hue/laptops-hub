@@ -48,7 +48,7 @@ Both ownership transfers completed by owner before this verification session:
 
 | Platform | Developer Access | Client Access |
 |----------|-----------------|---------------|
-| GitHub | Collaborator (push/pull, NOT admin); still in `production` env `required_reviewers` | Owner (`infolaptopshub-hue`, admin; update `production` reviewer) |
+| GitHub | Collaborator (push/pull, NOT admin); removed from `production` reviewers 2026-12-06 | Owner (`infolaptopshub-hue`, admin, sole `production` reviewer) |
 | Supabase CLI | Linked (`Developer` role in org, `mfa_enabled: false`) | `infolaptopshub@gmail.com` confirmed `Owner` via API (`mfa_enabled: false`) |
 | Production App | Via service key (operational) | Via Admin login |
 
@@ -119,10 +119,9 @@ Blocks transfer = must be done before Supabase/GitHub transfer. Blocks ordering 
    - (c) inquiry alerts: On/Off.
    Then press "Send test".
 3. **Backup custody:**
-   - copy the prepared `Laptops-HUB-Client-Delivery/` package and the separate credential custody folder to client storage;
-   - store the full-archive, media-archive and daily-key passphrases and the daily private key in the client password manager;
-   - download the newest server `lh-db-YYYY-MM-DD.lhbk` from `/home/u272872974/lh-backups/` via hPanel File Manager or SFTP and add it to `03_DAILY_BACKUPS/`;
-   - after one successful decrypt from the client copy, delete the developer copies.
+   - DONE 2026-12-06: server archive retrieved and restored; encrypted package in the business Google Drive, downloaded back and decrypted;
+   - remaining: receive the credential folder in person and store the four recovery secrets in the business password manager;
+   - after that, delete the developer copies (developer deletes theirs on the client's instruction).
 4. **`HOSTINGER_API_TOKEN`:** create it in hPanel and save it yourself as a `production` environment secret. Then
    tell engineering, which verifies one-click release.
 5. **Media rights and images:** authorize which product images may be used (doc 18 §3 / doc 32 §5). Keep the Shopify store open
