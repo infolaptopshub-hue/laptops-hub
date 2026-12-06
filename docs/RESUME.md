@@ -1,5 +1,13 @@
 # Resume here
 
+> **2026-12-06 ~08:40 UTC — CUSTODY AND SECURITY CLOSURE PASS (Claude Opus 5.5).**
+> - **Drive copy verified end to end:** normal Drive download of all 31 files → rejoined → all three archives byte-identical (SHA-256 match) → full (996 entries) and media (2,845 files, 133,792,859 B) decrypt; both daily `.lhbk` decrypt. Temp copies deleted.
+> - **Resend:** signed in with the business GitHub session. Team `infolaptopshub`, sole member the business email (Admin), `send.laptopshub.pk` Verified. Hostinger and Supabase SMTP keys are full-access; switching to sending-only is recommended. Not done: an assistant may not create or enter API keys.
+> - **Admin:** business account signed in as OWNER. **Finding:** the business GitHub account has no 2FA (Resend login depends on it). Supabase MFA is still off.
+> - **Not changed:** `~/.api_token` (not used by this app; mode 440 already private), `release: null` (traceable through `/api/health` and the release manifest).
+> - **Docs:** 31/34/40 stale owner actions corrected; monthly off-site routine in doc 40 §9.1; final ready-to-send client message in `40_HANDOVER_ACKNOWLEDGEMENT_AND_DELIVERY_MESSAGE.md` (not sent: no approved channel).
+> - **Blocking official delivery:** in-person credential hand-over, client 2FA (GitHub, Supabase), client confirms Admin password, client acceptance reply.
+
 > **2026-12-06 ~07:45 UTC — FINAL HANDOVER CLOSURE (Claude Opus 5.5, Gates 0–7 of the Antigravity Final Autonomous Handover Bible).**
 > - **State:** `origin/main` = `e76fe16` (PR #140 `543d7f0` and PR #141 merged). Live `/api/health` `c1fdffe`. Keepalive 1,241 at 07:30 UTC. Crons `5DuBlfHYoD`/`YhXqQusivB`/`mfSbEBSAyp` unchanged and reporting `ok`. Apex 308, cron 401 without auth, CRM 200.
 > - **Scheduled backup proven and restored:** the 2026-12-05 21:40:03 UTC scheduled run wrote `lh-db-2026-12-05.lhbk` (196,541 B, `ok:true`, media mirror 2,845/2,845). Downloaded via hPanel File Manager, decrypted, restored into a disposable local DB (235/237/964, 2 orders with totals equal to production, 2 auth users, 2 admins, 0 orphans; both guards refuse). Evidence is in the private delivery package.

@@ -85,7 +85,7 @@ verified full backup until the owner has decrypted a copy on their own computer.
 | When | Action |
 |---|---|
 | Daily (automatic) | logical backup + media copy (§2) |
-| Monthly, first week | download the newest `.lhbk` from hPanel File Manager to client storage (Google Drive / external disk) and do a test decrypt (§2 step 1) |
+| Monthly, first week | download the newest `.lhbk` from hPanel File Manager and upload it to the business Google Drive recovery folder (it is already encrypted; steps in doc 40 §9.1); every 3 months an engineer test-decrypts one copy |
 | Before any database migration, provider change or ownership transfer | full backup (doc 23 §2) by an engineer, restore-tested |
 | Quarterly | an engineer restores the newest full backup into a scratch database and compares counts |
 | Supabase Pro (paid, optional) | adds daily platform backups and point-in-time recovery; consider when order volume grows |
@@ -138,6 +138,6 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://www.laptopshub.pk/api/cron
 ```
 
 **Owner TODO:**
-- [ ] Download first `.lhbk` file from hPanel File Manager (`/home/u272872974/lh-backups/`)
+- [x] Download first `.lhbk` file from hPanel File Manager (`/home/u272872974/lh-backups/`) — done 2026-12-06, restored successfully
 - [ ] Test decrypt using `npx tsx scripts/backup/logical-backup-tool.mts decrypt --key backup-private.pem --in lh-db-2026-12-04.lhbk --out data.json`
 - [ ] Monthly: download newest backup + test decrypt
