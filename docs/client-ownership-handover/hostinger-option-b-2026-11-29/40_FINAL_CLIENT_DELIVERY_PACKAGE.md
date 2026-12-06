@@ -15,11 +15,11 @@
 | Production application | PASS | `/api/health` returns `ok:true` for `c1fdffe` |
 | Supabase ownership | PASS | Project `xvmmjkrkgznnakcobmww` in client org `srhmkxfycqghnheoormp`, `ACTIVE_HEALTHY` |
 | GitHub ownership | PASS | `infolaptopshub-hue/laptops-hub`; client account has admin |
-| Daily backups | PASS | Server archive `lh-db-2026-12-05.lhbk` written 2026-12-05 14:41 UTC (196,539 bytes) |
-| Keepalive | PASS | Counter 1,096 at 2026-12-05 15:30 UTC, advancing via Hostinger cron (`hostinger-cron`) |
+| Daily backups | PASS | Scheduled run 2026-12-05 21:40:03 UTC wrote `lh-db-2026-12-05.lhbk` (196,541 bytes, `ok:true`); retrieved and restored 2026-12-06 (§4.4) |
+| Keepalive | PASS | Counter 1,241 at 2026-12-06 07:30 UTC, advancing via Hostinger cron |
 | Notification processing | PASS | Hostinger cron every 10 minutes; outbox 2 accepted, 0 pending/failed |
 | Recovery package | PASS | Full archive (996 entries), complete media archive (2,845 files), daily archive and restore drill verified |
-| Documentation PR #140 | PASS | Merged 2026-12-05T15:17:47Z, merge commit `543d7f0`, CI green |
+| Documentation PRs #140, #141 | PASS | #140 merged 2026-12-05T15:17:47Z (`543d7f0`); #141 merged (`e76fe16`) |
 
 ---
 
@@ -31,11 +31,11 @@
 | WebSouls (domain) | Client | Full admin | None | None |
 | DNS | Via Hostinger | Full | None | None |
 | Supabase | Client org `srhmkxfycqghnheoormp` | `infolaptopshub@gmail.com` confirmed `Owner` via API (`mfa_enabled: false`) | `Developer` role via CLI | Client confirms dashboard sign-in & enables MFA |
-| GitHub | `infolaptopshub-hue` | Admin | Collaborator (write, not admin); still in `production` env `required_reviewers` | PR #140 merged (`543d7f0`); client updates `production` reviewer and later removes collaborator |
+| GitHub | `infolaptopshub-hue` | Admin | Collaborator (write, not admin) | `production` reviewer changed to `infolaptopshub-hue` 2026-12-06; remove collaborator after the stability window |
 | Resend | Client account (to confirm) | Domain `send.laptopshub.pk` verified | Active key (`RESEND-FOR HOSTINGER`) has `full_access` | Client confirms account ownership & rotates to client `sending_access` key |
 | Merchant admin | Client | Owner + Admin roles | None | Client confirms sign-in |
 | Search Console | Business Gmail | To confirm | None | Optional client check |
-| Backup storage | Client custody | Package prepared | Developer holds a copy until custody transfer | Client copies archives and passphrases |
+| Backup storage | Client custody | Encrypted package copied to the business Google Drive 2026-12-06 (private folder, no keys) | Developer holds a local copy and the keys until handover | Client receives keys separately and runs one decrypt test |
 | Monitoring | Not configured | - | - | Optional: UptimeRobot or similar |
 
 ---
@@ -106,7 +106,7 @@ The server writes `lh-db-YYYY-MM-DD.lhbk` to `/home/u272872974/lh-backups/` at 2
 | Counts | 235 products, 964 media references, 2 orders, 2 auth users |
 | Retention | 14 daily + 8 weekly + 6 monthly, maximum 28 archives |
 
-**Retrieval status:** the archive directory is outside the website document root and the Hostinger public API only exposes document-root text files. The binary `.lhbk` must be downloaded through hPanel File Manager or SFTP. Exact steps are in `03_DAILY_BACKUPS/README_DOWNLOAD_SERVER_ARCHIVE.md`. This is the one recovery artifact that requires a client action.
+**Retrieval status (2026-12-06): DONE.** The scheduled 21:40 UTC run on 2026-12-05 replaced the manual 14:41 UTC file of the same name (server record: `ok:true`, 196,541 bytes, media mirror 2,845/2,845). It was downloaded through hPanel File Manager (no public route, nothing moved into the web root), SHA-256 `7d905c58016eb04d321c0050e0a9e831c7c927aecbe9af5a07fea932d4924aa4`, decrypted, and restored into a disposable database: 235 products, 237 variants, 964 media, 2 orders (totals match production), 2 auth users, 2 admins, 0 orphans; both restore guards refused as designed. Private evidence: `05_VERIFICATION_EVIDENCE/SERVER_ARCHIVE_RESTORE_2026-12-06.md`.
 
 ### 4.5 Daily backup keys (credential custody, not in package)
 

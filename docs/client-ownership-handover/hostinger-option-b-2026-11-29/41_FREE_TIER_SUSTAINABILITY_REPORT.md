@@ -1,14 +1,33 @@
 # 41 — Free-Tier Sustainability Report
 
 **Project:** Laptops HUB  
-**Assessment Date:** 2026-12-05  
+**Assessment Date:** 2026-12-05, measured values added 2026-12-06  
 **Purpose:** Confirm sustainable operation on existing Hostinger hosting and Supabase Free plan
 
 ---
 
 ## Executive Summary
 
-Laptops HUB is **well within Free-tier limits** and can operate sustainably without paid Supabase upgrades for the foreseeable future. Current resource usage is minimal, and the architecture was designed specifically to avoid paid dependencies.
+Laptops HUB is **well within Free-tier limits** on the measured values below. This is a snapshot, not a forecast: future headroom depends on actual growth and on provider terms, which can change.
+
+### Measured 2026-12-06 (dashboards read by the developer session, read-only)
+
+| Provider | Metric | Used | Allowance |
+|----------|--------|------|-----------|
+| Supabase (org Laptops Hub-Works, Free, cycle 29 Nov – 29 Dec 2026) | Uncached egress | 0.074 GB | 5 GB (1%) |
+| | Cached egress | 0.085 GB | 5 GB (2%) |
+| | Database (dashboard) | 0.037 GB | 0.5 GB (7%) |
+| | Database (`pg_database_size`) | 22,050,483 bytes | |
+| | Storage (all buckets, by SQL) | 133,792,859 bytes, 2,845 objects | 1 GB (~13%) |
+| Hostinger (account-wide, 5 sites) | Disk | 0.74 GB | 50 GB (1%) |
+| | Inodes | 29,874 | 600,000 (5%) |
+| | CPU, 7-day avg / peak | 10% / 33% | 100% |
+| | Memory, 7-day avg / peak | 147 MB / 368 MB | 3,072 MB |
+| | Processes, 7-day peak | 44 | 120 |
+| | Backup folder `lh-backups` | 128 MB | |
+
+The organization joined on 2026-12-05, so the egress figures cover part of a cycle; recheck near cycle end.
+The dashboard Storage figure is a billing average; use the SQL figure for capacity.
 
 **No upgrade is required or recommended at this time.**
 
@@ -34,7 +53,7 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 
 **Headroom:** ~479 MB available for growth.
 
-**Growth rate:** Negligible. Orders and audit logs are the primary growth drivers; at current activity levels, years of headroom exist.
+**Growth rate:** Small so far. Orders and audit logs are the main growth drivers. No forecast is made; watch the monthly figures.
 
 ---
 
@@ -55,7 +74,7 @@ Laptops HUB is **well within Free-tier limits** and can operate sustainably with
 
 **Headroom:** ~872 MB available.
 
-**Capacity:** Approximately 4,800 additional products at current average size (~180 KB per product including derivatives).
+**Capacity (illustration only, not a product limit):** the complete inventory is ~0.569 MB per product (133.79 MB / 235 products, including all derivatives and unused files). At that ratio 1,000 products would be ~569 MB, 1,500 ~854 MB and 1,750 ~996 MB. The real figure depends on how many images each product has, shared images and deleted files that remain in storage.
 
 ---
 
@@ -120,7 +139,7 @@ When `?media=1` is passed to the backup endpoint:
 | Media mirror | ~134 MB (complete copy) |
 | **Total backup storage** | **~140 MB** |
 
-**Note:** Actual Hostinger account disk, inode, CPU and RAM utilization requires hPanel dashboard access.
+**Measured 2026-12-06 in hPanel:** see the table in the Executive Summary (disk 0.74/50 GB, 7-day CPU peak 33%, RAM peak 368 MB of 3 GB).
 
 ### Media Mirror Behavior
 
@@ -158,10 +177,10 @@ All essential operations run on **Hostinger alone**:
 
 | Resource | Current | Limit | Available | Usage |
 |----------|---------|-------|-----------|-------|
-| Database | 21 MB | 500 MB | 479 MB | 4.2% |
-| Storage | 128 MB | 1 GB | 872 MB | 12.5% |
-| Uncached egress | ~31 MB/mo (backup) | 5 GB/mo | ~4.97 GB | <1% |
-| Cached egress | Unknown | 5 GB/mo | Unknown | Verify in dashboard |
+| Database | 22.05 MB (SQL), 0.037 GB (dashboard) | 500 MB | ~463 MB by dashboard | 7% (dashboard) |
+| Storage | 133.79 MB | 1 GB | ~866 MB | ~13% |
+| Uncached egress | 0.074 GB so far this cycle (backups ~31 MB/mo of it) | 5 GB/mo | ~4.9 GB left this cycle | 1% |
+| Cached egress | 0.085 GB so far this cycle | 5 GB/mo (separate) | ~4.9 GB left this cycle | 2% |
 
 ---
 
@@ -236,7 +255,7 @@ If limits approach, these options are available **without upgrading**:
 
 **Supabase Free tier is subject to:**
 - Provider policy changes
-- Inactivity pauses (prevented by keepalive cron)
+- Inactivity pauses (the keepalive cron creates real, monitored activity that lowers this risk; it cannot rule out pauses or outages under provider rules)
 - Rate limits during traffic spikes
 - No guaranteed SLA
 
